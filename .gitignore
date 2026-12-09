@@ -2,10 +2,20 @@
 __pycache__/
 *.py[oc]
 build/
+build-qnx-tests/
 dist/
 wheels/
 *.egg-info
+.coverage
+.pytest_cache/
+htmlcov/
+.qnx-sdp/
+.qnx-state/
+.qnx-installer/
+.qnx-vm/
+.qnx-vm-aarch64/
+.qnx-ssh/
+qnxidl-qnx8-vm.tar.gz
 
 # Virtual environments
 .venv
-qnxidl-plan.md

@@ -2,7 +2,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
-#include <sys/devctl.h>
+#include <devctl.h>
 #include "{{ ir.name }}_client.h"
 
 {{ ir.name }}_fd_t {{ ir.name }}_open(const char *path, int oflag) {

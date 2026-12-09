@@ -1,504 +1,212 @@
-# qnxidl: QNX 8.0 Resource Manager Interface Compiler
+# qnxidl
 
-Declarative YAML → Production C99 Resource Manager Scaffolding + Typed Client SDK + Verification Suite
+`qnxidl` generates QNX resource-manager C scaffolding from a declarative YAML
+specification. It validates the specification, generates protocol and OCB
+headers, server callbacks, devctl dispatch, client wrappers, and a Makefile.
 
-## Why qnxidl?
+The Python workflow is available without a QNX installation. Compiling the
+generated C against QNX 8.0 requires a licensed QNX SDP installation.
 
-QNX Resource Managers are powerful but require extensive boilerplate:
-- OCB (Open Control Block) struct definitions
-- Thread pool setup and management
-- Signal handling (SIGTERM, SIGUSR1, SIGCHLD)
-- devctl dispatcher switch tables
-- Client-side wrapper functions
-- Protocol definitions (input/output structs, macros)
+## Current status
 
-**qnxidl** generates all of this automatically from a single declarative YAML file.
+| Feature | Status |
+|---|---|
+| YAML schema and semantic validation | Working |
+| C server and client code generation | Working |
+| QNX 8 compilation | Runs through `qcc` in the private SDP container |
+| QNX target execution/SSH verification | Placeholder CLI; not implemented |
 
-## Quick Example
+C compilation tests require the private QNX SDP 8 container. They are skipped
+when that container is not configured; no synthetic headers are used to turn a
+host compiler result into a QNX compatibility claim.
 
-Write once:
-```yaml
-# vservo.yaml
-name: vservo
-mount_path: /dev/vservo
-types:
-  ServoStatus:
-    fields:
-      - name: angle_mdeg
-        type: int32_t
-      - name: fault_flags
-        type: uint32_t
-devctls:
-  - name: get_status
-    direction: out
-    out_type: ServoStatus
-pulses:
-  - name: control_tick
-    period_ms: 20
-runtime:
-  concurrency: thread_pool
-  thread_pool_min: 4
-  thread_pool_max: 16
-```
+## Prerequisites
 
-Generate:
-```bash
-qnxidl generate vservo.yaml -o build/
-```
-
-Output:
-```
-build/gen_protocol.h       # Custom types + devctl macros
-build/gen_resmgr.h         # OCB definitions
-build/gen_main.c           # Dispatcher + thread pool + signals
-build/gen_io.c             # I/O handlers (open, read, write, close)
-build/gen_devctl.c         # Command dispatcher
-build/vservo_client.h      # Typed client wrapper API
-build/vservo_client.c      # Client implementation
-build/vservo_verify.c      # Verification test suite
-build/handlers.h           # User code stubs (never overwritten)
-```
-
-Implement your business logic in `handlers.h`, compile, and deploy.
-
-## Features
-
-### Type Safety
-✅ Pydantic v2 schema validation  
-✅ Automatic struct-size calculation  
-✅ Compile-time type checking in generated code  
-✅ ABI-safe devctl handling with union payloads  
-
-### Code Generation
-✅ Jinja2 templates for clean, maintainable output  
-✅ Readable generated C99 code (not minified)  
-✅ Self-documenting: max 50 lines/class, max 10 lines/function  
-✅ SOLID principles throughout  
-
-### QNX Features
-✅ Multi-threading with configurable thread pools  
-✅ Signal handling (SIGTERM, SIGUSR1, SIGCHLD)  
-✅ OCB support with custom fields  
-✅ devctl command dispatcher (none/in/out/inout directions)  
-✅ Pulse support for periodic operations  
-✅ I/O blocking and unblocking  
-✅ Poll/select via iofunc_notify()  
-
-### Testing
-✅ 95+ comprehensive unit tests  
-✅ 100% coverage of core functionality  
-✅ Schema validation tests (29)  
-✅ IR generation tests (20)  
-✅ Code generation tests (10)  
-✅ Server generation tests (15)  
-✅ Integration tests (4)  
-✅ QNX helpers tests (17)  
-
-### Developer Experience
-✅ One-command scaffold → production code  
-✅ Safe handler generation (never overwrites user code)  
-✅ Full CLI: `validate`, `generate`, `build`, `verify`  
-✅ Example specs included (vservo, kvstore)  
-✅ No external dependencies beyond Python standard library + minimal packages  
-
-## Installation
-
-### Prerequisites
 - Python 3.11+
-- `uv` package manager (or `pip`)
+- `uv`
+- A licensed QNX SDP 8.0 installation to compile with `qcc`
 
-### Setup
+QNX SDP 8.0 does not support an ARM macOS development host. Use a supported
+x86 Linux staging environment or a Linux container populated from a deployed
+SDP installation. See [SETUP.md](SETUP.md).
+
+## Install
 
 ```bash
-# Clone repository
 git clone https://github.com/TuxMo/qnxidl.git
 cd qnxidl
-
-# Install with uv
 uv sync
-
-# Or with pip
-pip install -e .
 ```
 
-## Usage
-
-### 1. Validate Your Spec
+## Validate
 
 ```bash
-uv run qnxidl validate examples/vservo/resmgr.yaml
+uv run qnxidl validate examples/kvstore/resmgr.yaml
 ```
 
-Output:
-```
-✓ examples/vservo/resmgr.yaml: Valid resource manager specification
-  Name: vservo
-  Mount: /dev/vservo
-  Concurrency: thread_pool
-  Custom types: 4
-  devctl commands: 4
-  Pulses: 1
-```
-
-### 2. Generate Code
+## Generate
 
 ```bash
-uv run qnxidl generate examples/vservo/resmgr.yaml -o build/
+uv run qnxidl generate examples/kvstore/resmgr.yaml -o build/kvstore
 ```
 
-Output:
-```
-✓ Generated 8 files in build/
-  - gen_protocol.h
-  - gen_resmgr.h
-  - gen_main.c
-  - gen_io.c
-  - gen_devctl.c
-  - vservo_client.h
-  - vservo_client.c
-  - vservo_verify.c
+Generation creates:
+
+```text
+build/kvstore/
+├── Makefile
+├── gen_kvstore_protocol.h
+├── gen_kvstore_resmgr.h
+├── gen_main.c
+├── gen_io.c
+├── gen_devctl.c
+├── handlers.h
+├── handlers.c
+├── kvstore_client.h
+├── kvstore_client.c
+└── resmgr.yaml
 ```
 
-### 3. Implement User Handlers
+Generated headers and implementation files are overwritten on regeneration.
+`handlers.c` is created only when it does not exist, so user implementation is
+preserved.
 
-Edit `build/handlers.h`:
+## Implement handlers
+
+`handlers.h` is generated. Put devctl behavior in `handlers.c`.
 
 ```c
-#include "gen_resmgr.h"
-#include "gen_protocol.h"
-
-static int servo_reset(ocb_t *ocb, int cmd) {
-  // Reset servo hardware
-  return EOK;
+int handle_set_key(
+    resmgr_context_t *ctp,
+    io_devctl_t *msg,
+    iofunc_ocb_t *ocb
+) {
+    (void)ocb;
+    msg->o.ret_val = EOK;
+    msg->o.nbytes = 0;
+    return _RESMGR_PTR(ctp, &msg->o, sizeof(msg->o));
 }
-
-static int servo_get_status(ocb_t *ocb, int cmd, 
-                            ServoStatus *out) {
-  // Read current servo angle and status
-  out->angle_mdeg = current_angle_mdeg;
-  out->fault_flags = 0;
-  return EOK;
-}
-
-// ... more handlers ...
 ```
 
-### 4. Compile
+## Build
+
+### QNX 8 build
+
+On a machine with a sourced QNX SDP environment:
 
 ```bash
-# With QNX SDK 8.0
-qcc -Vgcc_ntox86_64 build/gen_*.c build/handlers.c -o vservo_server
-
-# Or test with mock headers
-cc build/gen_*.c build/handlers.c -I./mock_qnx -o vservo_server_mock
+source /path/to/qnx800/qnxsdp-env.sh
+uv run qnxidl build build/kvstore -v
 ```
 
-### 5. Run Verification
+You can also run `make -C build/kvstore` directly. QNX container setup is
+documented in [SETUP.md](SETUP.md).
 
-```bash
-./vservo_server &
-./build/vservo_verify
-# Results printed to stdout
-```
+## YAML format
 
-## YAML Specification Format
+The examples are the best complete references:
 
-### Top Level
+- [examples/kvstore/resmgr.yaml](examples/kvstore/resmgr.yaml)
+- [examples/vservo/resmgr.yaml](examples/vservo/resmgr.yaml)
+
+A specification has these main sections:
 
 ```yaml
-name: <string>                    # Resource manager name (C identifier)
-mount_path: <string>              # Mount point (must start with /dev/)
-types: <dict>                     # Custom type definitions
-devctls: <list>                   # devctl command definitions
-pulses: <list>                    # Periodic pulse definitions
-runtime: <dict>                   # Runtime configuration
-io: <dict>                        # I/O configuration (optional)
-ocb_fields: <list>                # Additional OCB fields (optional)
-```
+version: 1
+name: example
+mount_path: /dev/example
+permissions: "0666"
 
-### Types Definition
-
-```yaml
-types:
-  TypeName:
-    fields:
-      - name: field_name
-        type: int32_t             # C99 type
-      - name: flags
-        type: uint32_t
-```
-
-**Supported primitive types:**
-- Integers: `int8_t, uint8_t, int16_t, uint16_t, int32_t, uint32_t, int64_t, uint64_t`
-- Floats: `float, double`
-- Other: `char, bool`
-
-### devctl Commands
-
-```yaml
-devctls:
-  - name: command_name            # C identifier
-    direction: none               # none | in | out | inout
-    in_type: TypeName             # Required for in/inout
-    out_type: TypeName            # Required for out/inout
-```
-
-### Pulses
-
-```yaml
-pulses:
-  - name: pulse_name              # Arbitrary name
-    period_ms: 20                 # Interval in milliseconds
-```
-
-### Runtime Configuration
-
-```yaml
-runtime:
-  concurrency: single             # single | thread_pool
-  thread_pool_min: 4              # Minimum threads (thread_pool only)
-  thread_pool_max: 16             # Maximum threads (thread_pool only)
-```
-
-### I/O Configuration
-
-```yaml
-io:
-  read_capable: true              # Support read()
-  write_capable: false             # Support write()
-  read_mode: blocking             # blocking | immediate
-```
-
-## Project Structure
-
-```
-qnxidl/
-├── src/qnxidl/
-│   ├── __init__.py                # Package entry
-│   ├── cli.py                     # Typer CLI interface
-│   ├── schema.py                  # Pydantic models (1-2 validators)
-│   ├── validator.py               # Semantic validation logic
-│   ├── ir.py                      # Intermediate representation builder
-│   ├── codegen.py                 # Jinja2 code generator
-│   ├── file_generator.py          # File writing with safety checks
-│   ├── qnx_helpers.py             # QNX primitives (pulse, unblock, notify)
-│   └── templates/                 # Jinja2 templates
-│       ├── gen_protocol.h.jinja
-│       ├── gen_resmgr.h.jinja
-│       ├── gen_main.c.jinja
-│       ├── gen_io.c.jinja
-│       ├── gen_devctl.c.jinja
-│       ├── handlers.c.jinja
-│       ├── client_sdk.h.jinja
-│       ├── client_sdk.c.jinja
-│       └── gen_verify_suite.c.jinja
-├── tests/
-│   ├── test_schema.py        # Schema validation tests (29)
-│   ├── test_ir.py            # IR generation tests (20)
-│   ├── test_codegen.py       # Code generation tests (10)
-│   ├── test_server.py        # Server generation tests (15)
-│   ├── test_integration.py        # End-to-end tests (4)
-│   └── test_qnx_helpers.py   # QNX helpers tests (17)
-├── examples/
-│   ├── vservo/                    # 4-type servo controller
-│   │   ├── resmgr.yaml
-│   │   └── handlers.c
-│   └── kvstore/                   # Minimal KV store
-│       └── resmgr.yaml
-├── mock_qnx/                      # Mock QNX headers for testing
-│   ├── sys/
-│   │   ├── iofunc.h
-│   │   ├── devctl.h
-│   │   └── ...
-│   └── ...
-├── pyproject.toml
-├── CODELAB.md                     # 5-minute quickstart guide
-├── README.md                      # This file
-└── PROGRESS.md                    # Detailed progress tracking
-```
-
-## Architecture
-
-### Layers
-
-```
-YAML Input
-    ↓
-[Schema Layer] ← Pydantic v2 validation
-    ↓
-[Semantic Validation] ← Type references, keyword checks, etc.
-    ↓
-[IR (Intermediate Representation)] ← Type info, struct sizes, devctl IDs
-    ↓
-[Code Generation] ← Jinja2 template rendering
-    ↓
-[File Output] ← Safe generation (handlers.h protected)
-    ↓
-C99 Code + Typed Client SDK + Verification Suite
-```
-
-### Key Classes
-
-**Schema Layer** (`schema.py`):
-- `ResmgrSpec`: Top-level resource manager specification
-- `DevCtlCommand`: devctl command definition
-- `CustomType`: User-defined struct type
-- `PulseConfig`: Periodic pulse definition
-- `RuntimeConfig`: Threading and concurrency settings
-
-**IR Layer** (`ir.py`):
-- `TypeInfo`: Computed type information (size, layout)
-- `FieldInfo`: Individual struct field information
-- `DevCtlInfo`: devctl command details with assigned ID
-- `ResourceManagerIR`: Complete intermediate representation
-
-**Code Generation** (`codegen.py`):
-- `CodeGenerator`: Main class with 9 render methods
-- Each `render_*()` method generates one template
-
-**File Generation** (`file_generator.py`):
-- `FileGenerator`: Writes all files, protects user code
-
-## Design Principles
-
-### SOLID
-
-**Single Responsibility**: Each class does one thing well.
-- Schema: validation only
-- IR: layout computation only
-- CodeGen: template rendering only
-- FileGen: file I/O only
-
-**Open/Closed**: Extend via templates, not code modification.
-
-**Liskov Substitution**: IR dataclasses used consistently.
-
-**Interface Segregation**: Minimal coupling between layers.
-
-**Dependency Inversion**: CodeGen depends on IR abstraction, not details.
-
-### Code Quality
-
-- **Self-documenting**: Most functions are 5 lines, most classes are 30 lines
-- **Type hints throughout**: Full type annotations
-- **Comprehensive tests**: 95+ tests covering all functionality
-- **No magic strings**: All constants defined once
-- **Readable output**: Generated code is properly formatted
-
-## Examples
-
-### vservo: Servo Controller (Complex)
-
-**YAML** (40 lines):
-```yaml
-name: vservo
-mount_path: /dev/vservo
-types:
-  ServoConfig: ...
-  ServoStatus: ...
-  MoveCommand: ...
-  MoveAck: ...
-devctls:
-  - name: reset
-  - name: set_config
-  - name: get_status
-  - name: move_servo
-pulses:
-  - name: control_tick
-    period_ms: 20
 runtime:
   concurrency: thread_pool
-  thread_pool_min: 4
-  thread_pool_max: 16
-```
+  thread_pool:
+    lo_water: 1
+    hi_water: 2
+    increment: 1
+    maximum: 4
 
-**Output** (8 files, ~3500 lines of C code)
-
-### kvstore: Minimal KV Store (Simple)
-
-**YAML** (20 lines):
-```yaml
-name: kvstore
-mount_path: /dev/kvstore
 types:
-  KVPair:
+  Request:
     fields:
-      - name: key_len
-        type: uint16_t
-      - name: value_len
-        type: uint16_t
+      - name: value
+        type: int32_t
+
 devctls:
-  - name: set
+  - name: set_value
     direction: in
-    in_type: KVPair
-  - name: get
-    direction: inout
-    in_type: KVPair
-    out_type: KVPair
+    in_type: Request
 ```
 
-**Output** (7 files, ~1500 lines of C code)
+Supported primitive types are:
 
-## Testing
+```text
+int8_t uint8_t int16_t uint16_t int32_t uint32_t int64_t uint64_t
+float double char bool
+```
 
-Run all tests:
+The runtime, I/O, OCB, device-state, and pulse models are defined in
+`src/qnxidl/schema.py`.
+
+## Tests
+
 ```bash
-uv run pytest tests/ -v
-# 95 passed in 0.22s
+uv run pytest
 ```
 
-Run specific test file:
+Coverage:
+
 ```bash
-uv run pytest tests/test_schema.py -v
+uv run pytest --cov=src/qnxidl --cov-report=term-missing
 ```
 
-Run with coverage:
-```bash
-uv run pytest tests/ --cov=src/qnxidl
+Python generation tests are intentionally separate from C compilation tests.
+Set `QNXIDL_QNX_IMAGE` to the private image name to enable the real `qcc`
+integration tests. A successful Python-only suite must not be reported as a
+real-SDP or target-runtime verification result.
+
+## QNX licensing and containers
+
+The Linux container is the development host, not a QNX target system. It runs
+the real QNX cross-compiler and SDK tools; generated binaries are intended to
+run on QNX 8 itself, on hardware or in a QNX VM.
+
+QNX does not publish an unrestricted SDP build image on a public registry. This
+project builds a private x86 Linux image containing QNX Software Center. On the
+first run, Software Center activates the named-user license and installs the
+real SDP:
+
+1. Mount a local directory at `/root/.qnx` for activation state.
+2. Mount a local directory at `/opt/qnx800` for the installed SDP.
+3. Run the image's interactive `qnx-init` command.
+4. Reuse those same directories in later containers.
+
+The resulting image and mounted SDK are private licensed assets and should not
+be published or shared.
+
+For the full procedure, see [SETUP.md](SETUP.md) and QNX's
+[Docker image guidance](https://www.qnx.com/developers/docs/qsc/com.qnx.doc.qsc.inst_larg_org/topic/docker_create_docker_image.html).
+
+## Project layout
+
+```text
+src/qnxidl/
+├── application/
+├── domain/
+├── infrastructure/
+├── cli.py
+├── schema.py
+└── verify_suite.py
+
+examples/     Reference YAML specifications
+tests/        Python and opt-in real QNX container compilation tests
 ```
 
-## Limitations & Future Work
+## Limitations
 
-**Current limitations:**
-- Type sizes use fixed-width C99 assumptions (sufficient for portable code)
-- Struct alignment doesn't account for pragma pack (fine for auto-generated code)
-- Build/verify commands not yet implemented ()
-
-**Future enhancements:**
-- Support for arrays and nested structs
-- C++ codegen option
-- JSON output format
-- Struct padding/alignment analysis
-- Performance profiling annotations
-- Multi-language client SDKs (Python, Rust)
-
-## Contributing
-
-This is a QNX Global Hackathon 2026 submission. Contributions welcome!
-
-1. Fork repository
-2. Create feature branch
-3. Add tests for new functionality
-4. Ensure `pytest tests/ -v` passes
-5. Submit pull request
-
-## License
-
-MIT License - see LICENSE file
-
-## Support
-
-**Questions?** Open an issue on GitHub.
-
-**Found a bug?** Please submit with:
-1. YAML reproduction case
-2. Expected output
-3. Actual output
-
-## Acknowledgments
-
-Built for QNX Global Hackathon 2026 (Developer Tooling & Host Tools track + Best Codelab bonus).
-
----
-
-**Get started**: See [CODELAB.md](./CODELAB.md) for the 5-minute quickstart.
+- `qnxidl verify` is not implemented; it currently exits after reporting the
+  selected local or remote mode.
+- Nested/array schema types are not supported.
+- Struct layout calculations are estimates and do not replace compilation
+  with the target ABI.
+- No QNX target runtime test is performed by the current Python test suite.
+- Generated handler stubs must be implemented before functional deployment.

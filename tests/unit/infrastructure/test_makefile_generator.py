@@ -52,12 +52,12 @@ class TestMakefileGenerator:
         
         assert "lib$(NAME)_client.a:" in makefile
 
-    def test_includes_verify_target(self, rm):
-        """Makefile includes $(NAME)_verify target."""
+    def test_does_not_reference_unimplemented_verify_target(self, rm):
+        """Makefile only references generated targets."""
         gen = MakefileGenerator(rm)
         makefile = gen.generate()
         
-        assert "$(NAME)_verify:" in makefile
+        assert "$(NAME)_verify:" not in makefile
 
     def test_includes_all_generated_sources(self, rm):
         """Makefile references all generated C files."""
@@ -86,27 +86,12 @@ class TestMakefileGenerator:
         assert "-Wextra" in makefile
         assert "-Werror" in makefile
 
-    def test_host_mode_uses_cc(self, rm):
-        """Host mode uses 'cc' compiler."""
-        gen = MakefileGenerator(rm)
-        makefile = gen.generate(mock_mode=True)
-        
-        assert "CC ?= cc" in makefile
-
-    def test_host_mode_includes_mock_qnx_path(self, rm):
-        """Host mode includes mock_qnx directory."""
-        gen = MakefileGenerator(rm)
-        makefile = gen.generate(mock_mode=True)
-        
-        assert "MOCK_QNX_DIR" in makefile
-        assert "mock_qnx" in makefile.lower()
-
     def test_qnx_mode_uses_qcc(self, rm):
         """QNX mode uses 'qcc' compiler."""
         gen = MakefileGenerator(rm)
-        makefile = gen.generate(mock_mode=False)
+        makefile = gen.generate()
         
-        assert "CC ?= qcc" in makefile
+        assert "CC = qcc -V$(QCC_TARGET)" in makefile
 
     def test_includes_clean_target(self, rm):
         """Makefile includes clean target."""

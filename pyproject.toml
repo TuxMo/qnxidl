@@ -1,10 +1,10 @@
 [project]
 name = "qnxidl"
 version = "0.1.0"
-description = "Add your description here"
+description = "Generate QNX resource manager C scaffolding from YAML specifications"
 readme = "README.md"
 authors = [
-    { name = "CodeMangler", email = "hsdpal@gmail.com" }
+    { name = "CodeMangler" }
 ]
 requires-python = ">=3.11"
 dependencies = [

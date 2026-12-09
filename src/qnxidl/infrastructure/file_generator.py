@@ -97,7 +97,7 @@ class FileGenerator:
         # Generate Makefile (always regenerated)
         gen_makefile = MakefileGenerator(self.rm)
         makefile = self.output_dir / "Makefile"
-        makefile.write_text(gen_makefile.generate(mock_mode=False))
+        makefile.write_text(gen_makefile.generate())
         files["makefile"] = makefile
 
         return files

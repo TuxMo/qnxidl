@@ -22,7 +22,7 @@ class TestDocumentationValidation:
         assert codelab.exists()
         content = codelab.read_text()
         assert len(content) > 500
-        assert "Quick" in content or "quick" in content
+        assert "QNX" in content
 
     def test_quickstart_exists(self):
         """QUICKSTART.md exists"""
@@ -169,7 +169,7 @@ class TestFinalVerification:
 
     def test_project_summary_exists(self):
         """Project summary documentation exists"""
-        summary = Path(__file__).parent.parent / "ACCOMPLISHMENTS.md"
+        summary = Path(__file__).parent.parent / "README.md"
         assert summary.exists()
         content = summary.read_text()
         assert len(content) > 100  # Has content

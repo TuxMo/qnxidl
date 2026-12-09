@@ -31,7 +31,7 @@ class TestCodeGenerator:
         assert "#ifndef GEN_TEST_PROTOCOL_H" in code
         assert "#include <stdint.h>" in code
         assert "#include <stdbool.h>" in code
-        assert "#include <sys/devctl.h>" in code
+        assert "#include <devctl.h>" in code
 
     def test_render_protocol_header_includes_types(self):
         """Protocol header includes custom type definitions."""

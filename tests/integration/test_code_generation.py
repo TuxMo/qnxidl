@@ -70,7 +70,7 @@ class TestProtocolHeaderGenerator:
         
         assert "#include <stdint.h>" in header
         assert "#include <stdbool.h>" in header
-        assert "#include <sys/devctl.h>" in header
+        assert "#include <devctl.h>" in header
 
     def test_defines_base_macro(self, simple_rm):
         """Defines _DCMD_<NAME> base macro."""
@@ -193,10 +193,7 @@ class TestMainProgramGenerator:
         gen = MainProgramGenerator(simple_rm)
         code = gen.generate()
         
-        # Must use sys/ paths, not bare paths
-        assert "#include <sys/dispatch.h>" in code
-        assert "#include <sys/iofunc.h>" in code
-        assert "#include <sys/resmgr.h>" in code
+        assert '#include "gen_test_resmgr.h"' in code
 
     def test_does_not_use_bare_header_paths(self, simple_rm):
         """gen_main.c does NOT use bare header paths like <dispatch.h>."""

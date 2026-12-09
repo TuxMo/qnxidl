@@ -1,0 +1,14 @@
+.git
+.pytest_cache
+.venv
+__pycache__
+*.pyc
+.coverage
+build
+dist
+htmlcov
+qnxidl-plan.md
+submission-notes
+.qnx-sdp
+.qnx-state
+.qnx-vm

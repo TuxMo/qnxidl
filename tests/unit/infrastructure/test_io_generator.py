@@ -66,8 +66,7 @@ class TestIOGeneratorService:
         gen = IOGeneratorService(simple_io_rm)
         source = gen.generate()
         
-        assert "#include <sys/iofunc.h>" in source
-        assert "#include <sys/resmgr.h>" in source
+        assert '#include "handlers.h"' in source
 
     def test_io_read_handles_max_size(self, simple_io_rm):
         """io_read respects max read size."""

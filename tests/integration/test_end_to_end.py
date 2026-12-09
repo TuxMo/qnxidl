@@ -205,7 +205,6 @@ class TestEndToEndPipeline:
         content = makefile.read_text()
         assert "$(NAME)_server:" in content
         assert "lib$(NAME)_client.a:" in content
-        assert "$(NAME)_verify:" in content
         assert "clean:" in content
 
     def test_generated_code_includes_no_coauthored_trailers(self, spec_service, repo_root, tmp_path):

@@ -9,6 +9,7 @@ Main commands:
 """
 
 import sys
+import shutil
 from pathlib import Path
 from typing import Optional
 import typer
@@ -47,6 +48,10 @@ def generate(
         output_dir = Path(output)
         gen = FileGenerator(rm, output_dir)
         files = gen.generate_all()
+        copied_spec = output_dir / "resmgr.yaml"
+        if spec_path.resolve() != copied_spec.resolve():
+            shutil.copyfile(spec_path, copied_spec)
+        files["specification"] = copied_spec
         
         typer.echo(f"✓ Code generation complete for '{rm.name.value}'")
         typer.echo(f"  Output directory: {output_dir.absolute()}")
@@ -62,7 +67,6 @@ def generate(
 @app.command()
 def build(
     output_dir: Path = typer.Argument(".", help="Directory with generated files"),
-    mock: bool = typer.Option(False, "--mock", help="Use mock_qnx (host testing)"),
     verbose: bool = typer.Option(False, "-v", "--verbose", help="Print compiler output"),
 ) -> None:
     """Build generated code."""
@@ -83,7 +87,7 @@ def build(
         rm = service.load_specification(spec_file)
         
         build_service = BuildService(rm, output_path)
-        success = build_service.build(mock_mode=mock, verbose=verbose)
+        success = build_service.build(verbose=verbose)
         
         if success:
             typer.echo(f"✓ Build succeeded for '{rm.name.value}'")
