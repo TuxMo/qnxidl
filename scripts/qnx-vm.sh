@@ -9,6 +9,7 @@ SSH_PORT="${QNXIDL_QNX_SSH_PORT:-2222}"
 QEMU_BIN="${QNXIDL_QEMU_BIN:-}"
 IMAGE="${QNXIDL_QNX_IMAGE:-qnxidl-qnx800-local}"
 AARCH64_VERSION="${QNXIDL_QNX_AARCH64_VERSION:-8}"
+REQUESTED_ARCH="${QNXIDL_QNX_VM_ARCH:-aarch64le}"
 
 vm_pid() {
     [[ -f "${PID_FILE}" ]] || return 1
@@ -31,6 +32,13 @@ require_prepared() {
 
 case "${1:-}" in
     prepare)
+        if [[ "${2:-}" != "" ]]; then
+            REQUESTED_ARCH="$2"
+        fi
+        if [[ "${REQUESTED_ARCH}" != "aarch64le" && "${REQUESTED_ARCH}" != "x86_64" ]]; then
+            echo "Architecture must be aarch64le or x86_64." >&2
+            exit 2
+        fi
         if [[ -d "${VM_DIR}" ]]; then
             echo "VM state already exists at ${VM_DIR}." >&2
             exit 1
@@ -50,7 +58,11 @@ case "${1:-}" in
             "${IMAGE}" bash -lc \
             'source /opt/qnx800/qnxsdp-env.sh
              cd /workspace
-             mkqnximage --type=qemu --arch=aarch64le --aarch64-version="$AARCH64_VERSION" --graphics=no --data-size=512 --sys-size=256 --ssh-ident=/workspace-ssh/id_ed25519.pub --build'
+             if [ "$1" = "x86_64" ]; then
+                 mkqnximage --type=qemu --arch=x86_64 --graphics=no --data-size=512 --sys-size=256 --ssh-ident=/workspace-ssh/id_ed25519.pub --build
+             else
+                 mkqnximage --type=qemu --arch=aarch64le --aarch64-version="$AARCH64_VERSION" --graphics=no --data-size=512 --sys-size=256 --ssh-ident=/workspace-ssh/id_ed25519.pub --build
+             fi' "$REQUESTED_ARCH"
         ;;
     start)
         require_prepared

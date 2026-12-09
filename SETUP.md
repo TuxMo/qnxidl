@@ -162,6 +162,16 @@ brew install qemu
 ./scripts/qnx-vm.sh start
 ```
 
+To generate and run an x86-64 target instead:
+
+```bash
+./scripts/qnx-vm.sh prepare x86_64
+./scripts/qnx-vm.sh start
+```
+
+Both targets are custom compact `mkqnximage` builds. They are approximately
+870 MB and do not use the 43 GB prebuilt Developer Desktop Quickstart disk.
+
 The start command is foregrounded with a serial console. From another terminal:
 
 ```bash
