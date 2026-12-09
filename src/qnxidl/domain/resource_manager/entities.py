@@ -318,21 +318,38 @@ class ResourceManagerFactory:
         runtime_config = spec_dict.get("runtime", {})
         concurrency = runtime_config.get("concurrency", "thread_pool")
         
-        # Build devctl commands
+        # Build custom types FIRST (before devctls reference them)
+        custom_types = []
+        custom_types_map = {}  # Map type name -> StructType
+        for type_name, type_spec in spec_dict.get("types", {}).items():
+            struct = StructType(type_name, type_spec.get("fields", []))
+            custom = CustomType(type_def=struct)
+            custom_types.append(custom)
+            custom_types_map[type_name] = struct
+
+        # Helper to resolve type (primitive or custom)
+        def resolve_type(type_name: str) -> CType:
+            # Check if it's a custom type
+            if type_name in custom_types_map:
+                return custom_types_map[type_name]
+            # Otherwise assume it's a primitive type
+            return PrimitiveType(type_name)
+        
+        # Build devctl commands (now custom types are available)
         devctls = []
         for devctl_spec in spec_dict.get("devctls", []):
             cmd_name = CIdentifier(devctl_spec["name"])
             cmd_id = CommandID(devctl_spec.get("cmd_id", len(devctls) + 1))
             direction = devctl_spec.get("direction", "none")
             
-            # Build in/out types
+            # Build in/out types (can be primitive or custom)
             in_type = None
             if "in_type" in devctl_spec:
-                in_type = PrimitiveType(devctl_spec["in_type"])
+                in_type = resolve_type(devctl_spec["in_type"])
             
             out_type = None
             if "out_type" in devctl_spec:
-                out_type = PrimitiveType(devctl_spec["out_type"])
+                out_type = resolve_type(devctl_spec["out_type"])
             
             cmd = DevCtlCommand(
                 name=cmd_name,
@@ -342,13 +359,6 @@ class ResourceManagerFactory:
                 out_type=out_type
             )
             devctls.append(cmd)
-        
-        # Build custom types
-        custom_types = []
-        for type_name, type_spec in spec_dict.get("types", {}).items():
-            struct = StructType(type_name, type_spec.get("fields", []))
-            custom = CustomType(type_def=struct)
-            custom_types.append(custom)
         
         # Build OCB if defined
         ocb = None
