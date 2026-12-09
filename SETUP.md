@@ -4,7 +4,7 @@
 
 This project uses Docker only as an x86 Linux host for QNX Software Center and
 the real QNX SDP cross-toolchain. The runnable target is a standalone QNX 8
-AArch64 QEMU VM; Docker is not involved when the VM runs. No mock headers are
+AArch64 or x86-64 QEMU VM; Docker is not involved when the VM runs. No mock headers are
 used.
 
 The non-commercial single-user QNX license can be activated inside the
