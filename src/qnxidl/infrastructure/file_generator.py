@@ -5,7 +5,7 @@ Coordinates all generators to produce the full output directory structure.
 """
 
 from pathlib import Path
-from typing import Dict, Tuple
+from typing import Dict
 from qnxidl.domain.resource_manager.entities import ResourceManager
 from qnxidl.infrastructure.templates.generators import (
     ProtocolHeaderGenerator,
@@ -16,6 +16,7 @@ from qnxidl.infrastructure.templates.generators import (
     ResmgrHeaderGenerator,
     ClientSDKGenerator,
 )
+from qnxidl.infrastructure.templates.makefile_generator import MakefileGenerator
 from qnxidl.infrastructure.file_strategy import HandlersFileStrategy
 
 
@@ -92,5 +93,11 @@ class FileGenerator:
         client_c.write_text(gen_client.generate_source())
         files["client_header"] = client_h
         files["client_source"] = client_c
+
+        # Generate Makefile (always regenerated)
+        gen_makefile = MakefileGenerator(self.rm)
+        makefile = self.output_dir / "Makefile"
+        makefile.write_text(gen_makefile.generate(mock_mode=False))
+        files["makefile"] = makefile
 
         return files
