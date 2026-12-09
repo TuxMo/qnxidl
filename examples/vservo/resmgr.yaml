@@ -1,0 +1,92 @@
+version: 1
+name: vservo
+mount_path: /dev/vservo
+permissions: "0666"
+description: "Virtual PWM servo controller resource manager"
+
+runtime:
+  concurrency: thread_pool
+  thread_pool:
+    lo_water: 2
+    hi_water: 4
+    increment: 1
+    maximum: 6
+  daemonize: false
+  slog2:
+    buffer_name: "vservo"
+    verbosity: "INFO"
+
+ocb:
+  fields:
+    - name: client_id
+      type: uint32_t
+    - name: nonblock_reads
+      type: bool
+
+device_state:
+  fields:
+    - name: target_angle_mdeg
+      type: int32_t
+    - name: current_angle_mdeg
+      type: int32_t
+    - name: enabled
+      type: bool
+
+io:
+  read:
+    mode: blocking_queue
+    max_chunk_bytes: 256
+    support_notify: true
+    support_unblock: true
+  write:
+    enabled: true
+    max_chunk_bytes: 128
+
+pulses:
+  - name: control_tick
+    period_ms: 20
+
+types:
+  ServoConfig:
+    fields:
+      - name: min_angle_mdeg
+        type: int32_t
+      - name: max_angle_mdeg
+        type: int32_t
+      - name: slew_rate_mdeg_per_s
+        type: uint32_t
+
+  ServoStatus:
+    fields:
+      - name: target_angle_mdeg
+        type: int32_t
+      - name: current_angle_mdeg
+        type: int32_t
+      - name: fault_flags
+        type: uint32_t
+
+  MoveCommand:
+    fields:
+      - name: angle_mdeg
+        type: int32_t
+
+  MoveAck:
+    fields:
+      - name: clamped_angle_mdeg
+        type: int32_t
+      - name: eta_ms
+        type: uint32_t
+
+devctls:
+  - name: reset
+    direction: none
+  - name: set_config
+    direction: in
+    in_type: ServoConfig
+  - name: get_status
+    direction: out
+    out_type: ServoStatus
+  - name: move_servo
+    direction: inout
+    in_type: MoveCommand
+    out_type: MoveAck

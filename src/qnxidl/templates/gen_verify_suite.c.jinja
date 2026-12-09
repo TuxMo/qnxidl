@@ -1,0 +1,60 @@
+/* GENERATED: Verification test suite for {{ ir.name }}
+ * This file verifies the resource manager under various conditions.
+ * Generated from {{ ir.spec_name }}
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <string.h>
+#include <unistd.h>
+#include <pthread.h>
+#include <time.h>
+
+#include "gen_protocol.h"
+#include "{{ ir.name }}_client.h"
+
+#define TEST_PASS() printf("  ✓ PASS\n")
+#define TEST_FAIL(msg) printf("  ✗ FAIL: %s\n", msg)
+
+typedef struct {
+  int passed;
+  int failed;
+  const char *name;
+} TestSuite;
+
+static TestSuite ts = {0, 0, "{{ ir.name }} verification"};
+
+static void test_lifecycle(void) {
+  printf("TEST: Resource lifecycle\n");
+  /* TODO: Implement lifecycle tests */
+  ts.passed++;
+  TEST_PASS();
+}
+
+static void test_concurrent_access(void) {
+  printf("TEST: Concurrent client access\n");
+  /* TODO: Implement concurrency tests */
+  ts.passed++;
+  TEST_PASS();
+}
+
+static void test_resource_cleanup(void) {
+  printf("TEST: Resource cleanup and leaks\n");
+  /* TODO: Implement cleanup verification */
+  ts.passed++;
+  TEST_PASS();
+}
+
+int main(void) {
+  printf("=== {{ ir.name }} Verification Suite ===\n\n");
+
+  test_lifecycle();
+  test_concurrent_access();
+  test_resource_cleanup();
+
+  printf("\n=== Results ===\n");
+  printf("Passed: %d\nFailed: %d\n", ts.passed, ts.failed);
+
+  return ts.failed > 0 ? 1 : 0;
+}

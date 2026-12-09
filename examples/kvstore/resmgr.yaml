@@ -1,0 +1,40 @@
+version: 1
+name: kvstore
+mount_path: /dev/kvstore
+permissions: "0644"
+description: "Simple key-value store resource manager"
+
+runtime:
+  concurrency: thread_pool
+  thread_pool:
+    lo_water: 1
+    hi_water: 2
+    increment: 1
+    maximum: 4
+
+io:
+  read:
+    mode: immediate
+    max_chunk_bytes: 1024
+  write:
+    enabled: true
+    max_chunk_bytes: 1024
+
+types:
+  GetRequest:
+    fields:
+      - name: key_len
+        type: uint16_t
+  
+  GetResponse:
+    fields:
+      - name: value_len
+        type: uint16_t
+      - name: not_found
+        type: bool
+
+devctls:
+  - name: set_key
+    direction: inout
+    in_type: GetRequest
+    out_type: GetResponse

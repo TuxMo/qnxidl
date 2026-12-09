@@ -1,0 +1,30 @@
+# QNX SDP 8.0 Development Environment for qnxidl
+# Based on official QNX SDP image
+FROM ubuntu:22.04
+
+# Install dependencies for QNX build tools
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    wget \
+    curl \
+    git \
+    python3-pip \
+    pkg-config \
+    libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install QNX SDP 8.0
+# Note: This assumes you've downloaded the installer or have a local copy
+# For now, we'll create a mock environment with the essential headers
+
+# Create mock QNX directories
+RUN mkdir -p /opt/qnx8.0.0/target/qnx8/usr/include/sys \
+    && mkdir -p /opt/qnx8.0.0/target/qnx8/usr/lib \
+    && mkdir -p /opt/qnx8.0.0/host/linux/x86_64/usr/bin
+
+# Set environment
+ENV QNX_TARGET=/opt/qnx8.0.0/target/qnx8
+ENV QNX_HOST=/opt/qnx8.0.0/host/linux/x86_64
+ENV PATH=$QNX_HOST/usr/bin:$PATH
+
+WORKDIR /workspace

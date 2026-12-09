@@ -1,0 +1,13 @@
+/* DEVELOPER EDITED - Regeneration will add new stubs without overwriting */
+#include <errno.h>
+#include <string.h>
+#include "gen_resmgr.h"
+#include "handlers.h"
+
+{%- for devctl in ir.devctls %}
+
+int handle_{{ devctl.name }}(resmgr_context_t *ctp, io_devctl_t *msg,
+                              {{ ir.name }}_ocb_t *ocb) {
+    return ENOSYS;
+}
+{%- endfor %}
