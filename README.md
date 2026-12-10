@@ -1,5 +1,7 @@
 # qnxidl
 
+[![CI](https://github.com/TuxMo/qnxidl/actions/workflows/ci.yml/badge.svg)](https://github.com/TuxMo/qnxidl/actions/workflows/ci.yml)
+
 `qnxidl` generates QNX resource-manager C scaffolding from a declarative YAML
 specification. It validates the specification, generates protocol and OCB
 headers, server callbacks, devctl dispatch, client wrappers, and a Makefile.

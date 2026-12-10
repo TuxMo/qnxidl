@@ -4,13 +4,14 @@ Tests pulse_attach, io_unblock, iofunc_notify helpers.
 """
 
 import pytest
+
 from qnxidl.qnx_helpers import (
-    PulseHelper,
     IOUnblockHelper,
     NotifyHelper,
-    render_pulse_attach_integration,
+    PulseHelper,
     render_io_unblock_helpers,
     render_notify_support,
+    render_pulse_attach_integration,
 )
 
 

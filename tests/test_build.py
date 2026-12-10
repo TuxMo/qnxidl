@@ -1,10 +1,11 @@
 """Build System & QEMU Automation"""
-import pytest
+
+import sys
 import tempfile
 from pathlib import Path
-import sys
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from qnxidl.build_system import BuildConfig, QEMUConfig, BuildCommand, VerifyCommand
+from qnxidl.build_system import BuildCommand, BuildConfig, QEMUConfig, VerifyCommand
 
 
 class TestBuildConfig:
@@ -29,9 +30,7 @@ class TestBuildConfig:
 
     def test_build_config_compiler_flags(self):
         config = BuildConfig(
-            source_dir="/tmp/src",
-            compiler="qcc",
-            cflags="-Wall -Wextra"
+            source_dir="/tmp/src", compiler="qcc", cflags="-Wall -Wextra"
         )
         assert config.compiler == "qcc"
         assert "-Wall" in config.cflags
@@ -168,8 +167,7 @@ class TestVerifyCommand:
         qemu_config = QEMUConfig(host="192.168.1.100", port=22, username="root")
         cmd = VerifyCommand(qemu_config)
         scp_cmd = cmd.get_file_transfer_command(
-            local_file="/tmp/test",
-            remote_path="/root/test"
+            local_file="/tmp/test", remote_path="/root/test"
         )
         assert "scp" in scp_cmd.lower()
         assert "192.168.1.100" in scp_cmd
@@ -178,17 +176,13 @@ class TestVerifyCommand:
         qemu_config = QEMUConfig(host="localhost", port=22, username="root")
         cmd = VerifyCommand(qemu_config)
         exec_cmd = cmd.get_remote_execution_command(
-            remote_binary="/root/verify_test",
-            timeout=30.0
+            remote_binary="/root/verify_test", timeout=30.0
         )
         assert "ssh" in exec_cmd.lower() or "timeout" in exec_cmd.lower()
 
     def test_verify_command_device_verification(self):
         qemu_config = QEMUConfig(
-            host="localhost",
-            port=22,
-            username="root",
-            remote_device="/dev/kvstore"
+            host="localhost", port=22, username="root", remote_device="/dev/kvstore"
         )
         cmd = VerifyCommand(qemu_config)
         device_check = cmd.get_device_check_command()
@@ -197,40 +191,32 @@ class TestVerifyCommand:
     def test_verify_command_full_workflow(self):
         qemu_config = QEMUConfig(host="localhost", port=22, username="root")
         cmd = VerifyCommand(qemu_config)
-        
-        steps = cmd.get_verification_workflow(
-            local_binary="/tmp/verify",
-            timeout=10.0
-        )
-        
+
+        steps = cmd.get_verification_workflow(local_binary="/tmp/verify", timeout=10.0)
+
         assert len(steps) > 0
         assert any("connect" in s.lower() or "ssh" in s.lower() for s in steps)
         assert any("transfer" in s.lower() or "scp" in s.lower() for s in steps)
 
     def test_verify_command_result_collection(self):
         qemu_config = QEMUConfig(
-            host="localhost",
-            port=22,
-            username="root",
-            remote_work_dir="/root/work"
+            host="localhost", port=22, username="root", remote_work_dir="/root/work"
         )
         cmd = VerifyCommand(qemu_config)
-        
+
         collect_cmd = cmd.get_result_collection_command(
             remote_result_file="/root/work/result.json",
-            local_output_file="/tmp/result.json"
+            local_output_file="/tmp/result.json",
         )
-        
+
         assert "/root/work/result.json" in collect_cmd
         assert "/tmp/result.json" in collect_cmd
 
     def test_verify_command_cleanup(self):
         qemu_config = QEMUConfig(host="localhost", port=22, username="root")
         cmd = VerifyCommand(qemu_config)
-        
-        cleanup_cmd = cmd.get_cleanup_command(
-            remote_work_dir="/root/work"
-        )
-        
+
+        cleanup_cmd = cmd.get_cleanup_command(remote_work_dir="/root/work")
+
         assert "/root/work" in cleanup_cmd
         assert "rm" in cleanup_cmd.lower() or "clean" in cleanup_cmd.lower()

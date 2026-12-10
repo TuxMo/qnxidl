@@ -5,19 +5,22 @@ Verifies generated C code follows QNX 8.0 conventions and compiles cleanly.
 """
 
 import pytest
-from pathlib import Path
-from qnxidl.infrastructure.templates.generators import (
-    ProtocolHeaderGenerator,
-    DevCtlGeneratorService,
-    MainProgramGenerator,
-    HandlersGenerator,
-)
+
 from qnxidl.domain.resource_manager.entities import (
-    ResourceManager,
     DevCtlCommand,
+    ResourceManager,
 )
 from qnxidl.domain.resource_manager.value_objects import (
-    CIdentifier, Permission, CommandID, PrimitiveType
+    CIdentifier,
+    CommandID,
+    Permission,
+    PrimitiveType,
+)
+from qnxidl.infrastructure.templates.generators import (
+    DevCtlGeneratorService,
+    HandlersGenerator,
+    MainProgramGenerator,
+    ProtocolHeaderGenerator,
 )
 
 
@@ -31,23 +34,21 @@ def simple_rm():
         concurrency="single",
         devctls=[
             DevCtlCommand(
-                name=CIdentifier("reset"),
-                cmd_id=CommandID(1),
-                direction="none"
+                name=CIdentifier("reset"), cmd_id=CommandID(1), direction="none"
             ),
             DevCtlCommand(
                 name=CIdentifier("setspeed"),
                 cmd_id=CommandID(2),
                 direction="in",
-                in_type=PrimitiveType("uint32_t")
+                in_type=PrimitiveType("uint32_t"),
             ),
             DevCtlCommand(
                 name=CIdentifier("getstatus"),
                 cmd_id=CommandID(3),
                 direction="out",
-                out_type=PrimitiveType("int32_t")
+                out_type=PrimitiveType("int32_t"),
             ),
-        ]
+        ],
     )
 
 
@@ -58,7 +59,7 @@ class TestProtocolHeaderGenerator:
         """Generated protocol header has proper include guards."""
         gen = ProtocolHeaderGenerator(simple_rm)
         header = gen.generate()
-        
+
         assert "#ifndef GEN_TEST_PROTOCOL_H" in header
         assert "#define GEN_TEST_PROTOCOL_H" in header
         assert "#endif" in header
@@ -67,7 +68,7 @@ class TestProtocolHeaderGenerator:
         """Protocol header includes required QNX headers."""
         gen = ProtocolHeaderGenerator(simple_rm)
         header = gen.generate()
-        
+
         assert "#include <stdint.h>" in header
         assert "#include <stdbool.h>" in header
         assert "#include <devctl.h>" in header
@@ -76,7 +77,7 @@ class TestProtocolHeaderGenerator:
         """Defines _DCMD_<NAME> base macro."""
         gen = ProtocolHeaderGenerator(simple_rm)
         header = gen.generate()
-        
+
         assert "#define _DCMD_TEST" in header
         assert "__DIOT" in header
 
@@ -84,9 +85,9 @@ class TestProtocolHeaderGenerator:
         """Never generates invalid sizeof(struct { }) for DCMD macros."""
         gen = ProtocolHeaderGenerator(simple_rm)
         header = gen.generate()
-        
+
         # Check DCMD macro lines don't have sizeof(struct { })
-        lines = header.split('\n')
+        lines = header.split("\n")
         for line in lines:
             if "DCMD_" in line and "define" in line:
                 assert "sizeof(struct { })" not in line
@@ -95,7 +96,7 @@ class TestProtocolHeaderGenerator:
         """Defines DCMD_* macro for each devctl command."""
         gen = ProtocolHeaderGenerator(simple_rm)
         header = gen.generate()
-        
+
         assert "DCMD_TEST_RESET" in header
         assert "DCMD_TEST_SETSPEED" in header
         assert "DCMD_TEST_GETSTATUS" in header
@@ -104,11 +105,11 @@ class TestProtocolHeaderGenerator:
         """Payload unions are defined BEFORE DCMD macros."""
         gen = ProtocolHeaderGenerator(simple_rm)
         header = gen.generate()
-        
+
         # Find positions
         payload_pos = header.find("typedef union")
         macro_pos = header.find("DCMD_")
-        
+
         # Payload should come first
         assert payload_pos < macro_pos, "Payloads must be defined before DCMD macros"
 
@@ -116,18 +117,18 @@ class TestProtocolHeaderGenerator:
         """Uses correct __DION/__DIOT/__DIOF for directions."""
         gen = ProtocolHeaderGenerator(simple_rm)
         header = gen.generate()
-        
+
         # Check for correct macro usage by direction
-        lines = header.split('\n')
-        
+        lines = header.split("\n")
+
         # Find reset (none direction) - should use __DION
         reset_line = [l for l in lines if "DCMD_TEST_RESET" in l][0]
         assert "__DION" in reset_line, "none direction should use __DION"
-        
+
         # Find setspeed (in direction) - should use __DIOT
         setspeed_line = [l for l in lines if "DCMD_TEST_SETSPEED" in l][0]
         assert "__DIOT" in setspeed_line, "in direction should use __DIOT"
-        
+
         # Find getstatus (out direction) - should use __DIOF
         getstatus_line = [l for l in lines if "DCMD_TEST_GETSTATUS" in l][0]
         assert "__DIOF" in getstatus_line, "out direction should use __DIOF"
@@ -140,7 +141,7 @@ class TestDevCtlGeneratorService:
         """Generates io_devctl() handler function."""
         gen = DevCtlGeneratorService(simple_rm)
         code = gen.generate()
-        
+
         assert "io_devctl" in code
         assert "resmgr_context_t" in code
 
@@ -148,14 +149,14 @@ class TestDevCtlGeneratorService:
         """io_devctl calls iofunc_devctl_default for default handling."""
         gen = DevCtlGeneratorService(simple_rm)
         code = gen.generate()
-        
+
         assert "iofunc_devctl_default" in code
 
     def test_includes_required_headers(self, simple_rm):
         """gen_devctl.c includes necessary headers."""
         gen = DevCtlGeneratorService(simple_rm)
         code = gen.generate()
-        
+
         assert "#include" in code
         assert "string.h" in code or "errno.h" in code
 
@@ -163,7 +164,7 @@ class TestDevCtlGeneratorService:
         """Dispatch uses switch on msg->i.dcmd."""
         gen = DevCtlGeneratorService(simple_rm)
         code = gen.generate()
-        
+
         assert "switch" in code
         assert "msg->i.dcmd" in code or "dcmd" in code
 
@@ -171,7 +172,7 @@ class TestDevCtlGeneratorService:
         """Dispatch calls handle_* functions for each command."""
         gen = DevCtlGeneratorService(simple_rm)
         code = gen.generate()
-        
+
         assert "handle_reset" in code
         assert "handle_setspeed" in code
         assert "handle_getstatus" in code
@@ -180,7 +181,7 @@ class TestDevCtlGeneratorService:
         """Dispatch validates msg->i.nbytes before calling handler."""
         gen = DevCtlGeneratorService(simple_rm)
         code = gen.generate()
-        
+
         # Should validate nbytes somewhere
         assert "nbytes" in code or "msg->i" in code
 
@@ -192,14 +193,14 @@ class TestMainProgramGenerator:
         """gen_main.c uses correct QNX sys/ header paths."""
         gen = MainProgramGenerator(simple_rm)
         code = gen.generate()
-        
+
         assert '#include "gen_test_resmgr.h"' in code
 
     def test_does_not_use_bare_header_paths(self, simple_rm):
         """gen_main.c does NOT use bare header paths like <dispatch.h>."""
         gen = MainProgramGenerator(simple_rm)
         code = gen.generate()
-        
+
         # These are wrong in QNX
         assert "#include <dispatch.h>" not in code
         assert "#include <iofunc.h>" not in code
@@ -209,7 +210,7 @@ class TestMainProgramGenerator:
         """gen_main.c initializes cfuncs and ifuncs."""
         gen = MainProgramGenerator(simple_rm)
         code = gen.generate()
-        
+
         assert "cfuncs" in code
         assert "ifuncs" in code
         assert "iofunc_func_init" in code
@@ -218,7 +219,7 @@ class TestMainProgramGenerator:
         """gen_main.c assigns handler functions to ifuncs."""
         gen = MainProgramGenerator(simple_rm)
         code = gen.generate()
-        
+
         # Must register handlers
         assert "io_read" in code or "ifuncs" in code
         assert "io_write" in code or "ifuncs" in code
@@ -227,7 +228,7 @@ class TestMainProgramGenerator:
         """gen_main.c uses permissions from resource manager spec."""
         gen = MainProgramGenerator(simple_rm)
         code = gen.generate()
-        
+
         # Should use 0666 from simple_rm.permissions
         assert "0666" in code or "0o666" in code or "438" in code  # 438 = 0o666
 
@@ -235,7 +236,7 @@ class TestMainProgramGenerator:
         """gen_main.c calls resmgr_attach with mount path."""
         gen = MainProgramGenerator(simple_rm)
         code = gen.generate()
-        
+
         assert "resmgr_attach" in code
         assert "/dev/test" in code or simple_rm.mount_path in code
 
@@ -243,7 +244,7 @@ class TestMainProgramGenerator:
         """gen_main.c has dispatch_block() loop."""
         gen = MainProgramGenerator(simple_rm)
         code = gen.generate()
-        
+
         assert "dispatch_block" in code or "while" in code
 
 
@@ -254,7 +255,7 @@ class TestHandlersGenerator:
         """handlers.h contains function prototypes."""
         gen = HandlersGenerator(simple_rm)
         header = gen.generate_header()
-        
+
         assert "#ifndef" in header  # Include guard
         assert "#define" in header
         assert "handle_reset" in header
@@ -265,7 +266,7 @@ class TestHandlersGenerator:
         """handlers.h has proper include guards."""
         gen = HandlersGenerator(simple_rm)
         header = gen.generate_header()
-        
+
         assert "#ifndef TEST_HANDLERS_H" in header
         assert "#define TEST_HANDLERS_H" in header
         assert "#endif" in header
@@ -274,7 +275,7 @@ class TestHandlersGenerator:
         """handlers.c contains stub implementations."""
         gen = HandlersGenerator(simple_rm)
         stub_code = gen.generate_stub()
-        
+
         # Should have stub implementations
         assert "handle_reset" in stub_code
         assert "handle_setspeed" in stub_code
@@ -284,7 +285,7 @@ class TestHandlersGenerator:
         """Handler signatures receive unpacked parameters."""
         gen = HandlersGenerator(simple_rm)
         header = gen.generate_header()
-        
+
         # Should pass ocb and unpacked data, not raw message
         # Actual signature depends on implementation, verify it's reasonable
         assert "handle_" in header
@@ -293,6 +294,6 @@ class TestHandlersGenerator:
         """handlers.c stub has placeholder returns."""
         gen = HandlersGenerator(simple_rm)
         stub_code = gen.generate_stub()
-        
+
         # Stub should have TODO or return statements
         assert "return" in stub_code or "TODO" in stub_code or "ENOTTY" in stub_code

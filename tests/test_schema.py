@@ -4,17 +4,16 @@ Following test-driven development approach.
 """
 
 import pytest
-from pathlib import Path
 from pydantic import ValidationError
 
 from qnxidl.schema import (
-    ResmgrSpec,
-    RuntimeConfig,
-    OCBField,
     CustomType,
-    PulseConfig,
     DevCtlCommand,
     IOConfig,
+    OCBField,
+    PulseConfig,
+    ResmgrSpec,
+    RuntimeConfig,
 )
 from qnxidl.validator import validate_spec
 
@@ -38,7 +37,10 @@ class TestRuntimeConfig:
         with pytest.raises(ValidationError) as exc_info:
             RuntimeConfig(
                 concurrency="thread_pool",
-                thread_pool={"lo_water": 2, "hi_water": 4},  # missing increment, maximum
+                thread_pool={
+                    "lo_water": 2,
+                    "hi_water": 4,
+                },  # missing increment, maximum
             )
         assert "thread_pool config missing keys" in str(exc_info.value)
 
@@ -212,7 +214,9 @@ class TestResmgrSpec:
             devctls=[
                 DevCtlCommand(name="reset", direction="none"),
                 DevCtlCommand(name="set_config", direction="in", in_type="ServoConfig"),
-                DevCtlCommand(name="get_status", direction="out", out_type="ServoStatus"),
+                DevCtlCommand(
+                    name="get_status", direction="out", out_type="ServoStatus"
+                ),
                 DevCtlCommand(
                     name="move_servo",
                     direction="inout",
@@ -305,10 +309,7 @@ class TestValidator:
 
     def test_too_many_devctls(self):
         """Too many devctl commands should be rejected."""
-        cmds = [
-            DevCtlCommand(name=f"cmd{i}", direction="none")
-            for i in range(101)
-        ]
+        cmds = [DevCtlCommand(name=f"cmd{i}", direction="none") for i in range(101)]
         spec = ResmgrSpec(
             name="test",
             mount_path="/dev/test",

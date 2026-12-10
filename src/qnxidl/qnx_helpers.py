@@ -42,7 +42,7 @@ class NotifyHelper:
 
     def emit_code(self) -> str:
         """Generate C code for iofunc_notify setup."""
-        return f"""iofunc_notify(ctp, action, event, ocb);"""
+        return """iofunc_notify(ctp, action, event, ocb);"""
 
 
 def render_pulse_attach_integration(pulse_names: list[str]) -> str:
@@ -53,8 +53,7 @@ def render_pulse_attach_integration(pulse_names: list[str]) -> str:
     code_lines = ["/* Attach pulses */"]
     for idx, name in enumerate(pulse_names):
         code_lines.append(
-            f"pulse_attach(dpp, MSG_INFO_PULSE, {idx}, NULL); "
-            f"/* {name} */"
+            f"pulse_attach(dpp, MSG_INFO_PULSE, {idx}, NULL); /* {name} */"
         )
 
     return "\n  ".join(code_lines)

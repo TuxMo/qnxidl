@@ -37,9 +37,7 @@ def qnx_container():
 
 
 @pytest.mark.parametrize("example_name", ["kvstore", "vservo"])
-def test_generated_resource_manager_compiles_with_real_qnx(
-    example_name, qnx_container
-):
+def test_generated_resource_manager_compiles_with_real_qnx(example_name, qnx_container):
     """Compile every generated C source with the private QNX SDP 8 image."""
     image, license_dir, sdp_dir = qnx_container
     repository = Path(__file__).resolve().parents[2]
@@ -48,9 +46,7 @@ def test_generated_resource_manager_compiles_with_real_qnx(
     resource_manager = SpecificationService().load_specification(spec_path)
     build_root = repository / "build-qnx-tests"
     build_root.mkdir(exist_ok=True)
-    tmp_path = Path(
-        tempfile.mkdtemp(prefix=f"{example_name}-", dir=build_root)
-    )
+    tmp_path = Path(tempfile.mkdtemp(prefix=f"{example_name}-", dir=build_root))
 
     try:
         FileGenerator(resource_manager, tmp_path).generate_all()
@@ -75,6 +71,7 @@ def test_generated_resource_manager_compiles_with_real_qnx(
             capture_output=True,
             text=True,
             timeout=180,
+            check=False,
         )
     finally:
         shutil.rmtree(tmp_path)

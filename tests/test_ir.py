@@ -4,16 +4,16 @@ Tests IR generation from ResmgrSpec and computed properties.
 """
 
 import pytest
-from qnxidl.schema import ResmgrSpec, DevCtlCommand, PulseConfig
+
 from qnxidl.ir import (
-    build_ir,
-    type_size_estimate,
-    compute_struct_size,
+    DevCtlInfo,
     FieldInfo,
     TypeInfo,
-    DevCtlInfo,
-    ResourceManagerIR,
+    build_ir,
+    compute_struct_size,
+    type_size_estimate,
 )
+from qnxidl.schema import DevCtlCommand, PulseConfig, ResmgrSpec
 
 
 class TestTypeSizeEstimate:
@@ -59,7 +59,7 @@ class TestComputeStructSize:
         fields = [
             {"name": "a", "type": "uint32_t"},  # 4 bytes
             {"name": "b", "type": "uint16_t"},  # 2 bytes
-            {"name": "c", "type": "uint8_t"},   # 1 byte
+            {"name": "c", "type": "uint8_t"},  # 1 byte
         ]
         size = compute_struct_size(fields)
         assert size == 7  # 4 + 2 + 1
@@ -128,7 +128,9 @@ class TestIRGeneration:
             devctls=[
                 DevCtlCommand(name="reset", direction="none"),
                 DevCtlCommand(name="set_config", direction="in", in_type="ServoConfig"),
-                DevCtlCommand(name="get_status", direction="out", out_type="ServoStatus"),
+                DevCtlCommand(
+                    name="get_status", direction="out", out_type="ServoStatus"
+                ),
                 DevCtlCommand(
                     name="move_servo",
                     direction="inout",

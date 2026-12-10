@@ -1,14 +1,15 @@
 """Complete Examples & Edge Cases - Focus Tests"""
-import pytest
-from pathlib import Path
+
 import sys
 import tempfile
+from pathlib import Path
 from pathlib import Path as PathLib
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from qnxidl.schema import ResmgrSpec
-from qnxidl.ir import build_ir
 from qnxidl.codegen import CodeGenerator
 from qnxidl.file_generator import FileGenerator
+from qnxidl.ir import build_ir
+from qnxidl.schema import ResmgrSpec
 
 
 class TestVservoExampleExtended:
@@ -59,7 +60,12 @@ class TestKvstoreExampleExtended:
             },
             "devctls": [
                 {"name": "PUT", "direction": "in", "in_type": "kv_pair_t"},
-                {"name": "GET", "direction": "inout", "in_type": "kv_pair_t", "out_type": "kv_pair_t"},
+                {
+                    "name": "GET",
+                    "direction": "inout",
+                    "in_type": "kv_pair_t",
+                    "out_type": "kv_pair_t",
+                },
             ],
         }
 
@@ -101,8 +107,12 @@ class TestEdgeCases:
             "mount_path": "/dev/big",
             "types": {
                 "big_t": {
-                    "a": "int64_t", "b": "int64_t", "c": "int64_t",
-                    "d": "int64_t", "e": "int64_t", "f": "int64_t",
+                    "a": "int64_t",
+                    "b": "int64_t",
+                    "c": "int64_t",
+                    "d": "int64_t",
+                    "e": "int64_t",
+                    "f": "int64_t",
                 }
             },
             "devctls": [
@@ -125,7 +135,12 @@ class TestEdgeCases:
             "devctls": [
                 {"name": "READ_ONLY", "direction": "out", "out_type": "data_t"},
                 {"name": "WRITE_ONLY", "direction": "in", "in_type": "data_t"},
-                {"name": "READWRITE", "direction": "inout", "in_type": "data_t", "out_type": "data_t"},
+                {
+                    "name": "READWRITE",
+                    "direction": "inout",
+                    "in_type": "data_t",
+                    "out_type": "data_t",
+                },
                 {"name": "NO_DATA", "direction": "none"},
             ],
         }
@@ -215,5 +230,5 @@ class TestEdgeCases:
         fg = FileGenerator(PathLib(tempfile.mkdtemp()), ir)
 
         files = fg.generate_all()
-        
+
         assert len(files) >= 6

@@ -5,32 +5,31 @@ Coordinates all generators to produce the full output directory structure.
 """
 
 from pathlib import Path
-from typing import Dict
+
 from qnxidl.domain.resource_manager.entities import ResourceManager
+from qnxidl.infrastructure.file_strategy import HandlersFileStrategy
 from qnxidl.infrastructure.templates.generators import (
-    ProtocolHeaderGenerator,
-    DevCtlGeneratorService,
-    MainProgramGenerator,
-    HandlersGenerator,
-    IOGeneratorService,
-    ResmgrHeaderGenerator,
     ClientSDKGenerator,
+    DevCtlGeneratorService,
+    IOGeneratorService,
+    MainProgramGenerator,
+    ProtocolHeaderGenerator,
+    ResmgrHeaderGenerator,
 )
 from qnxidl.infrastructure.templates.makefile_generator import MakefileGenerator
-from qnxidl.infrastructure.file_strategy import HandlersFileStrategy
 
 
 class FileGenerator:
     """
     Orchestrator for complete code generation.
-    
+
     Generates all required C files and headers following QNX conventions.
     """
-    
+
     def __init__(self, resource_manager: ResourceManager, output_dir: Path) -> None:
         """
         Initialize file generator.
-        
+
         Args:
             resource_manager: Domain entity specification
             output_dir: Directory where files will be written
@@ -39,10 +38,10 @@ class FileGenerator:
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
-    def generate_all(self) -> Dict[str, Path]:
+    def generate_all(self) -> dict[str, Path]:
         """
         Generate all files for the resource manager.
-        
+
         Returns:
             Dictionary mapping file types to their paths
         """

@@ -4,9 +4,10 @@ Tests all C template rendering for QNX server implementation.
 """
 
 import pytest
-from qnxidl.schema import ResmgrSpec, DevCtlCommand
-from qnxidl.ir import build_ir
+
 from qnxidl.codegen import CodeGenerator
+from qnxidl.ir import build_ir
+from qnxidl.schema import DevCtlCommand, ResmgrSpec
 
 
 class TestServerCodeGeneration:
@@ -34,7 +35,7 @@ class TestServerCodeGeneration:
         ir = build_ir(spec)
         code = self.gen.render_resmgr_header(ir)
 
-        lines = code.split('\n')
+        lines = code.split("\n")
         iofunc_attr_line = None
         iofunc_ocb_line = None
         dispatch_include_line = None
@@ -44,7 +45,7 @@ class TestServerCodeGeneration:
                 iofunc_attr_line = i
             if "IOFUNC_OCB_T" in line and "#define" in line:
                 iofunc_ocb_line = i
-            if '#include <sys/dispatch.h>' in line:
+            if "#include <sys/dispatch.h>" in line:
                 dispatch_include_line = i
 
         assert iofunc_attr_line is not None

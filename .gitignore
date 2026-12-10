@@ -7,6 +7,8 @@ dist/
 wheels/
 *.egg-info
 .coverage
+coverage.xml
+coverage.json
 .pytest_cache/
 htmlcov/
 .qnx-sdp/
@@ -14,7 +16,6 @@ htmlcov/
 .qnx-installer/
 .qnx-vm/
 .qnx-vm-aarch64/
-.qnx-vm-x86/
 .qnx-vm-x86/
 .qnx-ssh/
 qnxidl-qnx8-vm.tar.gz

@@ -3,13 +3,15 @@ Integration tests for .
 Test end-to-end workflow from YAML to generated code.
 """
 
-import pytest
-from pathlib import Path
 import tempfile
-from qnxidl.schema import ResmgrSpec, DevCtlCommand, PulseConfig
-from qnxidl.ir import build_ir
+from pathlib import Path
+
+import pytest
+
 from qnxidl.codegen import CodeGenerator
 from qnxidl.file_generator import FileGenerator
+from qnxidl.ir import build_ir
+from qnxidl.schema import DevCtlCommand, PulseConfig, ResmgrSpec
 
 
 class TestEndToEndGeneration:
@@ -51,7 +53,9 @@ class TestEndToEndGeneration:
             devctls=[
                 DevCtlCommand(name="reset", direction="none"),
                 DevCtlCommand(name="set_config", direction="in", in_type="ServoConfig"),
-                DevCtlCommand(name="get_status", direction="out", out_type="ServoStatus"),
+                DevCtlCommand(
+                    name="get_status", direction="out", out_type="ServoStatus"
+                ),
                 DevCtlCommand(
                     name="move_servo",
                     direction="inout",
@@ -131,9 +135,11 @@ class TestCodeQuality:
             gen.render_io_handler,
         ]:
             code = renderer(ir)
-            lines = code.split('\n')
+            lines = code.split("\n")
             long_lines = [l for l in lines if len(l) > 120]
-            assert len(long_lines) < len(lines) // 4, f"Too many long lines in {renderer}"
+            assert len(long_lines) < len(lines) // 4, (
+                f"Too many long lines in {renderer}"
+            )
 
 
 if __name__ == "__main__":

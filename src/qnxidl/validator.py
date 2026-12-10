@@ -23,28 +23,21 @@ def validate_spec(spec: ResmgrSpec) -> None:
     devctl_names = [cmd.name for cmd in spec.devctls]
     if len(devctl_names) != len(set(devctl_names)):
         duplicates = [
-            name for name in set(devctl_names)
-            if devctl_names.count(name) > 1
+            name for name in set(devctl_names) if devctl_names.count(name) > 1
         ]
         raise ValueError(f"Duplicate devctl command names: {duplicates}")
 
     # Validate unique pulse names
     pulse_names = [pulse.name for pulse in spec.pulses]
     if len(pulse_names) != len(set(pulse_names)):
-        duplicates = [
-            name for name in set(pulse_names)
-            if pulse_names.count(name) > 1
-        ]
+        duplicates = [name for name in set(pulse_names) if pulse_names.count(name) > 1]
         raise ValueError(f"Duplicate pulse names: {duplicates}")
 
     # Validate OCB fields
     if spec.ocb and "fields" in spec.ocb:
         ocb_names = [field.get("name") for field in spec.ocb["fields"]]
         if len(ocb_names) != len(set(ocb_names)):
-            duplicates = [
-                name for name in set(ocb_names)
-                if ocb_names.count(name) > 1
-            ]
+            duplicates = [name for name in set(ocb_names) if ocb_names.count(name) > 1]
             raise ValueError(f"Duplicate OCB field names: {duplicates}")
 
     # Validate device_state fields
@@ -52,7 +45,6 @@ def validate_spec(spec: ResmgrSpec) -> None:
         state_names = [field.get("name") for field in spec.device_state["fields"]]
         if len(state_names) != len(set(state_names)):
             duplicates = [
-                name for name in set(state_names)
-                if state_names.count(name) > 1
+                name for name in set(state_names) if state_names.count(name) > 1
             ]
             raise ValueError(f"Duplicate device_state field names: {duplicates}")

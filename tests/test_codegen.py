@@ -4,9 +4,10 @@ Tests Jinja2 template rendering and C code output validation.
 """
 
 import pytest
-from qnxidl.schema import ResmgrSpec, DevCtlCommand, PulseConfig
-from qnxidl.ir import build_ir
+
 from qnxidl.codegen import CodeGenerator
+from qnxidl.ir import build_ir
+from qnxidl.schema import DevCtlCommand, ResmgrSpec
 
 
 class TestCodeGenerator:
@@ -113,7 +114,9 @@ class TestCodeGenerator:
                 "Result": {"fields": [{"name": "code", "type": "int32_t"}]},
             },
             devctls=[
-                DevCtlCommand(name="execute", direction="inout", in_type="Cmd", out_type="Result"),
+                DevCtlCommand(
+                    name="execute", direction="inout", in_type="Cmd", out_type="Result"
+                ),
             ],
         )
         ir = build_ir(spec)
@@ -138,7 +141,12 @@ class TestCodeGenerator:
                 DevCtlCommand(name="none_cmd", direction="none"),
                 DevCtlCommand(name="in_cmd", direction="in", in_type="ReqType"),
                 DevCtlCommand(name="out_cmd", direction="out", out_type="RespType"),
-                DevCtlCommand(name="both_cmd", direction="inout", in_type="ReqType", out_type="RespType"),
+                DevCtlCommand(
+                    name="both_cmd",
+                    direction="inout",
+                    in_type="ReqType",
+                    out_type="RespType",
+                ),
             ],
         )
         ir = build_ir(spec)
@@ -155,8 +163,8 @@ class TestCodeGenerator:
         ir = build_ir(spec)
         code = self.gen.render_protocol_header(ir)
 
-        lines = code.split('\n')
-        empty_count = sum(1 for line in lines if line.strip() == '')
+        lines = code.split("\n")
+        empty_count = sum(1 for line in lines if line.strip() == "")
         assert empty_count < len(lines) // 2, "Too many blank lines"
 
     def test_generation_produces_valid_c_includes(self):
@@ -206,7 +214,9 @@ class TestCodeGenerator:
             devctls=[
                 DevCtlCommand(name="reset", direction="none"),
                 DevCtlCommand(name="set_config", direction="in", in_type="ServoConfig"),
-                DevCtlCommand(name="get_status", direction="out", out_type="ServoStatus"),
+                DevCtlCommand(
+                    name="get_status", direction="out", out_type="ServoStatus"
+                ),
                 DevCtlCommand(
                     name="move_servo",
                     direction="inout",

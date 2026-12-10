@@ -6,11 +6,12 @@ They enforce domain invariants at construction time.
 """
 
 import pytest
+
 from qnxidl.domain.resource_manager.value_objects import (
     CIdentifier,
-    Permission,
     CommandID,
     CType,
+    Permission,
     PrimitiveType,
     StructType,
 )
@@ -30,13 +31,13 @@ class TestCIdentifier:
         """Invalid identifiers raise ValueError."""
         with pytest.raises(ValueError, match="not a valid C identifier"):
             CIdentifier("123invalid")  # starts with digit
-        
+
         with pytest.raises(ValueError, match="not a valid C identifier"):
             CIdentifier("my-var")  # contains hyphen
-        
+
         with pytest.raises(ValueError, match="not a valid C identifier"):
             CIdentifier("my var")  # contains space
-        
+
         with pytest.raises(ValueError, match="not a valid C identifier"):
             CIdentifier("")  # empty
 
@@ -75,13 +76,13 @@ class TestPermission:
         """Invalid octal strings are rejected."""
         with pytest.raises(ValueError, match="must be octal"):
             Permission("0888")  # 8 is invalid in octal
-        
+
         with pytest.raises(ValueError, match="must be octal"):
             Permission("644")  # missing leading 0
-        
+
         with pytest.raises(ValueError, match="must be octal"):
             Permission("0644a")  # non-numeric suffix
-        
+
         with pytest.raises(ValueError, match="must be octal"):
             Permission("")  # empty
 
@@ -150,9 +151,18 @@ class TestPrimitiveType:
     def test_valid_primitive_types(self):
         """All valid C99 primitive types are accepted."""
         valid_types = [
-            "int8_t", "uint8_t", "int16_t", "uint16_t",
-            "int32_t", "uint32_t", "int64_t", "uint64_t",
-            "float", "double", "char", "bool"
+            "int8_t",
+            "uint8_t",
+            "int16_t",
+            "uint16_t",
+            "int32_t",
+            "uint32_t",
+            "int64_t",
+            "uint64_t",
+            "float",
+            "double",
+            "char",
+            "bool",
         ]
         for type_name in valid_types:
             prim = PrimitiveType(type_name)
@@ -169,10 +179,18 @@ class TestPrimitiveType:
     def test_primitive_type_size_estimate(self):
         """Primitive types return accurate size estimates."""
         size_map = {
-            "int8_t": 1, "uint8_t": 1, "char": 1, "bool": 1,
-            "int16_t": 2, "uint16_t": 2,
-            "int32_t": 4, "uint32_t": 4, "float": 4,
-            "int64_t": 8, "uint64_t": 8, "double": 8,
+            "int8_t": 1,
+            "uint8_t": 1,
+            "char": 1,
+            "bool": 1,
+            "int16_t": 2,
+            "uint16_t": 2,
+            "int32_t": 4,
+            "uint32_t": 4,
+            "float": 4,
+            "int64_t": 8,
+            "uint64_t": 8,
+            "double": 8,
         }
         for type_name, expected_size in size_map.items():
             prim = PrimitiveType(type_name)
@@ -201,7 +219,7 @@ class TestStructType:
             {"name": "enabled", "type": "bool"},
         ]
         struct = StructType("ServoConfig", fields)
-        
+
         assert struct.name == "ServoConfig"
         assert len(struct.fields) == 2
         assert struct.fields[0].name == "count"
@@ -246,7 +264,7 @@ class TestStructType:
         """Struct size is estimated from field sizes."""
         fields = [
             {"name": "a", "type": "uint32_t"},  # 4 bytes
-            {"name": "b", "type": "bool"},      # 1 byte
+            {"name": "b", "type": "bool"},  # 1 byte
         ]
         struct = StructType("Simple", fields)
         # Note: actual size with padding may differ, this is an estimate
@@ -256,7 +274,7 @@ class TestStructType:
         """Struct types are equal by name and fields."""
         fields1 = [{"name": "x", "type": "int32_t"}]
         fields2 = [{"name": "x", "type": "int32_t"}]
-        
+
         s1 = StructType("Point", fields1)
         s2 = StructType("Point", fields2)
         assert s1 == s2

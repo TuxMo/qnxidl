@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, types, security, package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: uv sync --locked --dev
+      - run: uv run ruff format --check src tests
+      - run: uv run ruff check src tests
+      - run: uv run mypy src/qnxidl
+      - run: uv run bandit -q -ll -r src
+      - run: uv lock --check
+      - run: uv build
+
+  tests:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: uv sync --locked --dev
+      - name: Run tests
+        if: matrix.python-version != '3.11'
+        run: uv run pytest -q
+      - name: Run tests with coverage
+        if: matrix.python-version == '3.11'
+        run: |
+          uv run pytest \
+            --cov=src/qnxidl \
+            --cov-report=term-missing \
+            --cov-report=xml:coverage.xml \
+            --cov-report=html:htmlcov \
+            --cov-fail-under=90 \
+            -q
+      - name: Publish coverage summary
+        if: matrix.python-version == '3.11'
+        run: |
+          uv run coverage json -o coverage.json
+          uv run python - <<'PY'
+          import json
+          import os
+
+          with open("coverage.json", encoding="utf-8") as stream:
+              coverage = json.load(stream)
+
+          percent = coverage["totals"]["percent_covered"]
+          missing = coverage["totals"]["missing_lines"]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("## Coverage\n\n")
+              summary.write(f"- **Overall:** {percent:.2f}%\n")
+              summary.write(f"- **Missing lines:** {missing}\n")
+          PY
+      - name: Upload coverage artifacts
+        if: matrix.python-version == '3.11'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-311
+          path: |
+            coverage.xml
+            coverage.json
+            htmlcov/
+          if-no-files-found: error
+
+  real-qnx:
+    name: Real QNX SDP / target
+    if: ${{ vars.QNX_REAL_CI == 'true' }}
+    runs-on: [self-hosted, linux, x64, qnx]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked --dev
+      - name: Run real QNX cross-compile tests
+        env:
+          QNXIDL_QNX_IMAGE: ${{ vars.QNXIDL_QNX_IMAGE }}
+          QNXIDL_QNX_LICENSE_DIR: ${{ vars.QNXIDL_QNX_LICENSE_DIR }}
+          QNXIDL_QNX_SDP_DIR: ${{ vars.QNXIDL_QNX_SDP_DIR }}
+        run: uv run pytest tests/integration/test_c_compilation.py -q -vv

@@ -9,7 +9,7 @@ The IR layer computes:
 """
 
 from dataclasses import dataclass
-from typing import Optional
+
 from qnxidl.schema import ResmgrSpec
 
 
@@ -38,8 +38,8 @@ class DevCtlInfo:
     name: str
     cmd_id: int  # Computed command ID (_DCMD_MISC | index)
     direction: str  # "none", "in", "out", "inout"
-    in_type: Optional[TypeInfo]
-    out_type: Optional[TypeInfo]
+    in_type: TypeInfo | None
+    out_type: TypeInfo | None
     in_size: int
     out_size: int
 

@@ -22,3 +22,40 @@ qnxidl = "qnxidl:main"
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "bandit>=1.9.4",
+    "mypy>=2.4.1",
+    "ruff>=0.17.6",
+    "types-pyyaml>=6.0.12.20261206",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "BLE", "SIM", "RUF", "TRY", "PIE", "PL"]
+ignore = [
+    "B008",
+    "E501",
+    "PLC0415",
+    "PLR0913",
+    "PLR0915",
+    "PLR0917",
+    "PLR1714",
+    "PLR2004",
+    "PLR5501",
+    "PLW2901",
+    "RUF015",
+    "RUF059",
+    "TRY003",
+    "TRY004",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E741", "F401", "F841", "I001"]
+
+[tool.coverage.run]
+source = ["src/qnxidl"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true

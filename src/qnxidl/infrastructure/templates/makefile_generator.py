@@ -1,6 +1,5 @@
 """Makefile generation service."""
 
-from pathlib import Path
 from qnxidl.domain.resource_manager.entities import ResourceManager
 
 
@@ -22,7 +21,7 @@ class MakefileGenerator:
             f"NAME = {rm_name}",
             "QCC_TARGET ?= gcc_ntox86_64",
             "CC = qcc -V$(QCC_TARGET)",
-            f"CFLAGS = -std=c99 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -O2 -g",
+            "CFLAGS = -std=c99 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -O2 -g",
             "CFLAGS += -I. -I$(QNX_TARGET)/usr/include",
             "",
             "# Source files",
@@ -42,19 +41,19 @@ class MakefileGenerator:
             "# Targets",
             ".PHONY: all clean",
             "",
-            f"all: $(NAME)_server lib$(NAME)_client.a",
+            "all: $(NAME)_server lib$(NAME)_client.a",
             "",
-            f"$(NAME)_server: $(OBJECTS)",
+            "$(NAME)_server: $(OBJECTS)",
             "\t$(CC) $(CFLAGS) -o $@ $^",
             "",
-            f"lib$(NAME)_client.a: $(CLIENT_OBJECTS)",
+            "lib$(NAME)_client.a: $(CLIENT_OBJECTS)",
             "\tar rcs $@ $^",
             "",
             "%.o: %.c",
             "\t$(CC) $(CFLAGS) -c -o $@ $<",
             "",
             "clean:",
-            f"\trm -f $(NAME)_server lib$(NAME)_client.a $(OBJECTS) $(CLIENT_OBJECTS)",
+            "\trm -f $(NAME)_server lib$(NAME)_client.a $(OBJECTS) $(CLIENT_OBJECTS)",
             "",
         ]
 

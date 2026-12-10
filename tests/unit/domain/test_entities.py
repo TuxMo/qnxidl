@@ -6,16 +6,21 @@ They coordinate value objects and enforce business logic/domain invariants.
 """
 
 import pytest
+
 from qnxidl.domain.resource_manager.entities import (
-    DevCtlCommand,
     CustomType,
-    OCBDefinition,
+    DevCtlCommand,
     DeviceStateDefinition,
+    OCBDefinition,
     ResourceManager,
     ResourceManagerFactory,
 )
 from qnxidl.domain.resource_manager.value_objects import (
-    CIdentifier, Permission, CommandID, PrimitiveType, StructType
+    CIdentifier,
+    CommandID,
+    Permission,
+    PrimitiveType,
+    StructType,
 )
 
 
@@ -25,9 +30,7 @@ class TestDevCtlCommand:
     def test_valid_devctl_none_direction(self):
         """Create devctl with 'none' direction."""
         cmd = DevCtlCommand(
-            name=CIdentifier("reset"),
-            cmd_id=CommandID(1),
-            direction="none"
+            name=CIdentifier("reset"), cmd_id=CommandID(1), direction="none"
         )
         assert cmd.name.value == "reset"
         assert cmd.cmd_id.value == 1
@@ -42,7 +45,7 @@ class TestDevCtlCommand:
             name=CIdentifier("setspeed"),
             cmd_id=CommandID(2),
             direction="in",
-            in_type=in_type
+            in_type=in_type,
         )
         assert cmd.direction == "in"
         assert cmd.in_type == in_type
@@ -55,7 +58,7 @@ class TestDevCtlCommand:
             name=CIdentifier("getstatus"),
             cmd_id=CommandID(3),
             direction="out",
-            out_type=out_type
+            out_type=out_type,
         )
         assert cmd.direction == "out"
         assert cmd.in_type is None
@@ -70,7 +73,7 @@ class TestDevCtlCommand:
             cmd_id=CommandID(4),
             direction="inout",
             in_type=in_type,
-            out_type=out_type
+            out_type=out_type,
         )
         assert cmd.direction == "inout"
         assert cmd.in_type == in_type
@@ -80,27 +83,19 @@ class TestDevCtlCommand:
         """Invalid direction is rejected."""
         with pytest.raises(ValueError, match="direction must be"):
             DevCtlCommand(
-                name=CIdentifier("test"),
-                cmd_id=CommandID(1),
-                direction="invalid"
+                name=CIdentifier("test"), cmd_id=CommandID(1), direction="invalid"
             )
 
     def test_direction_in_requires_in_type(self):
         """Direction 'in' requires in_type."""
         with pytest.raises(ValueError, match="'in' direction requires in_type"):
-            DevCtlCommand(
-                name=CIdentifier("test"),
-                cmd_id=CommandID(1),
-                direction="in"
-            )
+            DevCtlCommand(name=CIdentifier("test"), cmd_id=CommandID(1), direction="in")
 
     def test_direction_out_requires_out_type(self):
         """Direction 'out' requires out_type."""
         with pytest.raises(ValueError, match="'out' direction requires out_type"):
             DevCtlCommand(
-                name=CIdentifier("test"),
-                cmd_id=CommandID(1),
-                direction="out"
+                name=CIdentifier("test"), cmd_id=CommandID(1), direction="out"
             )
 
     def test_direction_inout_requires_both_types(self):
@@ -110,7 +105,7 @@ class TestDevCtlCommand:
                 name=CIdentifier("test"),
                 cmd_id=CommandID(1),
                 direction="inout",
-                in_type=PrimitiveType("uint32_t")
+                in_type=PrimitiveType("uint32_t"),
             )
 
     def test_direction_none_forbids_types(self):
@@ -120,20 +115,16 @@ class TestDevCtlCommand:
                 name=CIdentifier("test"),
                 cmd_id=CommandID(1),
                 direction="none",
-                in_type=PrimitiveType("uint32_t")
+                in_type=PrimitiveType("uint32_t"),
             )
 
     def test_devctl_command_equality(self):
         """DevCtl commands are equal by ID, not identity."""
         cmd1 = DevCtlCommand(
-            name=CIdentifier("reset"),
-            cmd_id=CommandID(1),
-            direction="none"
+            name=CIdentifier("reset"), cmd_id=CommandID(1), direction="none"
         )
         cmd2 = DevCtlCommand(
-            name=CIdentifier("reset"),
-            cmd_id=CommandID(1),
-            direction="none"
+            name=CIdentifier("reset"), cmd_id=CommandID(1), direction="none"
         )
         assert cmd1 == cmd2
         assert cmd1.cmd_id == cmd2.cmd_id
@@ -144,10 +135,13 @@ class TestCustomType:
 
     def test_valid_custom_type_creation(self):
         """Create custom type from struct."""
-        struct = StructType("ServoConfig", [
-            {"name": "angle", "type": "int32_t"},
-            {"name": "speed", "type": "uint32_t"}
-        ])
+        struct = StructType(
+            "ServoConfig",
+            [
+                {"name": "angle", "type": "int32_t"},
+                {"name": "speed", "type": "uint32_t"},
+            ],
+        )
         custom = CustomType(type_def=struct)
         assert custom.type_def == struct
         assert custom.name == "ServoConfig"
@@ -156,7 +150,7 @@ class TestCustomType:
         """Custom types are equal by their type definition."""
         struct1 = StructType("Point", [{"name": "x", "type": "int32_t"}])
         struct2 = StructType("Point", [{"name": "x", "type": "int32_t"}])
-        
+
         ct1 = CustomType(type_def=struct1)
         ct2 = CustomType(type_def=struct2)
         assert ct1 == ct2
@@ -167,10 +161,12 @@ class TestOCBDefinition:
 
     def test_valid_ocb_definition(self):
         """Create OCB definition with fields."""
-        ocb = OCBDefinition(fields=[
-            {"name": "client_id", "type": "uint32_t"},
-            {"name": "is_nonblock", "type": "bool"}
-        ])
+        ocb = OCBDefinition(
+            fields=[
+                {"name": "client_id", "type": "uint32_t"},
+                {"name": "is_nonblock", "type": "bool"},
+            ]
+        )
         assert len(ocb.fields) == 2
         assert ocb.fields[0].name == "client_id"
 
@@ -182,10 +178,12 @@ class TestOCBDefinition:
     def test_ocb_field_names_must_be_unique(self):
         """OCB field names must be unique."""
         with pytest.raises(ValueError, match="duplicate"):
-            OCBDefinition(fields=[
-                {"name": "value", "type": "int32_t"},
-                {"name": "value", "type": "uint32_t"}
-            ])
+            OCBDefinition(
+                fields=[
+                    {"name": "value", "type": "int32_t"},
+                    {"name": "value", "type": "uint32_t"},
+                ]
+            )
 
 
 class TestDeviceStateDefinition:
@@ -193,10 +191,12 @@ class TestDeviceStateDefinition:
 
     def test_valid_device_state_definition(self):
         """Create device_state definition."""
-        dev_state = DeviceStateDefinition(fields=[
-            {"name": "mode", "type": "uint32_t"},
-            {"name": "enabled", "type": "bool"}
-        ])
+        dev_state = DeviceStateDefinition(
+            fields=[
+                {"name": "mode", "type": "uint32_t"},
+                {"name": "enabled", "type": "bool"},
+            ]
+        )
         assert len(dev_state.fields) == 2
 
     def test_device_state_cannot_be_empty(self):
@@ -217,11 +217,9 @@ class TestResourceManager:
             concurrency="thread_pool",
             devctls=[
                 DevCtlCommand(
-                    name=CIdentifier("reset"),
-                    cmd_id=CommandID(1),
-                    direction="none"
+                    name=CIdentifier("reset"), cmd_id=CommandID(1), direction="none"
                 )
-            ]
+            ],
         )
         assert rm.name.value == "vservo"
         assert rm.mount_path == "/dev/vservo"
@@ -235,7 +233,7 @@ class TestResourceManager:
                 mount_path="/dev/test",
                 permissions=Permission("0666"),
                 concurrency="single",
-                devctls=[]
+                devctls=[],
             )
 
     def test_resource_manager_mount_path_must_be_valid(self):
@@ -246,7 +244,7 @@ class TestResourceManager:
                 mount_path="",
                 permissions=Permission("0666"),
                 concurrency="single",
-                devctls=[]
+                devctls=[],
             )
 
     def test_resource_manager_concurrency_must_be_valid(self):
@@ -257,7 +255,7 @@ class TestResourceManager:
                 mount_path="/dev/test",
                 permissions=Permission("0666"),
                 concurrency="invalid",
-                devctls=[]
+                devctls=[],
             )
 
     def test_resource_manager_devctl_command_ids_must_be_unique(self):
@@ -270,16 +268,14 @@ class TestResourceManager:
                 concurrency="single",
                 devctls=[
                     DevCtlCommand(
-                        name=CIdentifier("cmd1"),
-                        cmd_id=CommandID(1),
-                        direction="none"
+                        name=CIdentifier("cmd1"), cmd_id=CommandID(1), direction="none"
                     ),
                     DevCtlCommand(
                         name=CIdentifier("cmd2"),
                         cmd_id=CommandID(1),  # duplicate ID
-                        direction="none"
-                    )
-                ]
+                        direction="none",
+                    ),
+                ],
             )
 
     def test_resource_manager_devctl_command_names_must_be_unique(self):
@@ -292,16 +288,14 @@ class TestResourceManager:
                 concurrency="single",
                 devctls=[
                     DevCtlCommand(
-                        name=CIdentifier("reset"),
-                        cmd_id=CommandID(1),
-                        direction="none"
+                        name=CIdentifier("reset"), cmd_id=CommandID(1), direction="none"
                     ),
                     DevCtlCommand(
                         name=CIdentifier("reset"),  # duplicate name
                         cmd_id=CommandID(2),
-                        direction="none"
-                    )
-                ]
+                        direction="none",
+                    ),
+                ],
             )
 
     def test_resource_manager_add_devctl_command(self):
@@ -311,15 +305,13 @@ class TestResourceManager:
             mount_path="/dev/test",
             permissions=Permission("0666"),
             concurrency="single",
-            devctls=[]
+            devctls=[],
         )
-        
+
         cmd = DevCtlCommand(
-            name=CIdentifier("newcmd"),
-            cmd_id=CommandID(1),
-            direction="none"
+            name=CIdentifier("newcmd"), cmd_id=CommandID(1), direction="none"
         )
-        
+
         rm.add_devctl_command(cmd)
         assert len(rm.devctls) == 1
         assert rm.devctls[0] == cmd
@@ -333,19 +325,15 @@ class TestResourceManager:
             concurrency="single",
             devctls=[
                 DevCtlCommand(
-                    name=CIdentifier("cmd1"),
-                    cmd_id=CommandID(1),
-                    direction="none"
+                    name=CIdentifier("cmd1"), cmd_id=CommandID(1), direction="none"
                 )
-            ]
+            ],
         )
-        
+
         with pytest.raises(ValueError, match="duplicate command ID"):
             rm.add_devctl_command(
                 DevCtlCommand(
-                    name=CIdentifier("cmd2"),
-                    cmd_id=CommandID(1),
-                    direction="none"
+                    name=CIdentifier("cmd2"), cmd_id=CommandID(1), direction="none"
                 )
             )
 
@@ -356,12 +344,12 @@ class TestResourceManager:
             mount_path="/dev/test",
             permissions=Permission("0666"),
             concurrency="single",
-            devctls=[]
+            devctls=[],
         )
-        
+
         struct = StructType("MyType", [{"name": "x", "type": "int32_t"}])
         custom = CustomType(type_def=struct)
-        
+
         rm.add_custom_type(custom)
         assert len(rm.custom_types) == 1
         assert rm.custom_types[0] == custom
@@ -373,12 +361,12 @@ class TestResourceManager:
             mount_path="/dev/test",
             permissions=Permission("0666"),
             concurrency="single",
-            devctls=[]
+            devctls=[],
         )
-        
+
         ocb = OCBDefinition(fields=[{"name": "id", "type": "uint32_t"}])
         rm.set_ocb_definition(ocb)
-        
+
         assert rm.ocb is not None
         assert len(rm.ocb.fields) == 1
 
@@ -394,15 +382,10 @@ class TestResourceManagerFactory:
             "permissions": "0666",
             "runtime": {"concurrency": "single"},
             "devctls": [
-                {
-                    "name": "get",
-                    "cmd_id": 1,
-                    "direction": "in",
-                    "in_type": "uint32_t"
-                }
-            ]
+                {"name": "get", "cmd_id": 1, "direction": "in", "in_type": "uint32_t"}
+            ],
         }
-        
+
         rm = ResourceManagerFactory.from_spec(spec)
         assert rm.name.value == "kvstore"
         assert rm.mount_path == "/dev/kvstore"
@@ -415,8 +398,8 @@ class TestResourceManagerFactory:
             "mount_path": "/dev/test",
             "permissions": "0666",
             "runtime": {"concurrency": "single"},
-            "devctls": []
+            "devctls": [],
         }
-        
+
         with pytest.raises(ValueError):
             ResourceManagerFactory.from_spec(invalid_spec)

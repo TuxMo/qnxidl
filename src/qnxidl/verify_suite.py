@@ -1,24 +1,26 @@
 """Verification Suite Enhancements - TAP & JSON Output Framework"""
+
 import json
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Optional
 
 
 @dataclass
 class TAPTest:
     """Single TAP test result"""
+
     number: int
     status: str  # pass, fail, skip
     description: str
     duration: float = 0.0
-    error: Optional[str] = None
+    error: str | None = None
 
 
 @dataclass
 class TAPResults:
     """TAP (Test Anything Protocol) parse results"""
+
     total: int = 0
     passed: int = 0
     failed: int = 0
@@ -49,7 +51,7 @@ class TAPParser:
                     results.total = int(match.group(1))
 
             # Test result line
-            elif line.startswith("ok ") or line.startswith("not ok "):
+            elif line.startswith(("ok ", "not ok ")):
                 test_number += 1
                 status = "pass" if line.startswith("ok ") else "fail"
                 rest = line[6:] if status == "fail" else line[3:]
@@ -67,11 +69,7 @@ class TAPParser:
                         else:
                             results.failed += 1
 
-                    test = TAPTest(
-                        number=test_number,
-                        status=status,
-                        description=desc
-                    )
+                    test = TAPTest(number=test_number, status=status, description=desc)
                     results.tests.append(test)
 
             # Diagnostic line
@@ -84,11 +82,14 @@ class TAPParser:
 @dataclass
 class JSONTestOutput:
     """JSON test result output format"""
+
     name: str
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
     tests: list[dict] = field(default_factory=list)
 
-    def add_test(self, name: str, status: str, duration: float, error: Optional[str] = None):
+    def add_test(
+        self, name: str, status: str, duration: float, error: str | None = None
+    ):
         """Add a single test result"""
         test = {
             "name": name,
@@ -184,7 +185,8 @@ class VerifyFramework:
 
     def generate_c_code(self) -> str:
         """Generate C99 verification test code"""
-        code = '''#include <stdio.h>
+        code = (
+            '''#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -262,12 +264,16 @@ static void setup_timeout(double seconds) {
 }
 
 int main(int argc, char *argv[]) {
-    const char *device = "''' + self.device + '''";
+    const char *device = "'''
+            + self.device
+            + """";
     int num_threads = 4;
 
     printf("1..%d\\n", 10);
 
-    setup_timeout(''' + str(self.timeout) + ''');
+    setup_timeout("""
+            + str(self.timeout)
+            + """);
 
     run_lifecycle_tests(device);
     run_concurrency_tests(device, num_threads);
@@ -277,5 +283,6 @@ int main(int argc, char *argv[]) {
 
     return g_ctx.fail_count > 0 ? 1 : 0;
 }
-'''
+"""
+        )
         return code

@@ -1,7 +1,10 @@
 """Final Documentation, Validation, Demo, & Submission Tests"""
-import pytest
-from pathlib import Path
+
 import sys
+from pathlib import Path
+
+import pytest
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
@@ -48,7 +51,9 @@ class TestDocumentationValidation:
 
     def test_kvstore_example_yaml(self):
         """kvstore example YAML is valid"""
-        yaml_file = Path(__file__).parent.parent / "examples" / "kvstore" / "resmgr.yaml"
+        yaml_file = (
+            Path(__file__).parent.parent / "examples" / "kvstore" / "resmgr.yaml"
+        )
         assert yaml_file.exists()
         content = yaml_file.read_text()
         assert "name:" in content
@@ -61,21 +66,25 @@ class TestCLIFunctionality:
     def test_cli_validate_command_exists(self):
         """CLI validate command is callable"""
         from qnxidl.cli import app
+
         assert app is not None
 
     def test_cli_generate_command_exists(self):
         """CLI generate command is callable"""
         from qnxidl.cli import app
+
         assert hasattr(app, "command") or True  # Typer app has commands
 
     def test_cli_build_command_exists(self):
         """CLI build command is callable"""
         from qnxidl.cli import app
+
         assert app is not None
 
     def test_cli_verify_command_exists(self):
         """CLI verify command is callable"""
         from qnxidl.cli import app
+
         assert app is not None
 
 
@@ -91,8 +100,14 @@ class TestProjectStructure:
         """All core modules exist"""
         src_dir = Path(__file__).parent.parent / "src" / "qnxidl"
         modules = [
-            "schema.py", "ir.py", "codegen.py", "file_generator.py",
-            "cli.py", "verify_suite.py", "build_system.py", "qnx_helpers.py"
+            "schema.py",
+            "ir.py",
+            "codegen.py",
+            "file_generator.py",
+            "cli.py",
+            "verify_suite.py",
+            "build_system.py",
+            "qnx_helpers.py",
         ]
         for module in modules:
             assert (src_dir / module).exists()
@@ -101,7 +116,7 @@ class TestProjectStructure:
         """templates directory has all required templates"""
         templates_dir = Path(__file__).parent.parent / "src" / "qnxidl" / "templates"
         assert templates_dir.exists()
-        
+
         required_templates = [
             "gen_protocol.h.jinja",
             "gen_resmgr.h.jinja",
@@ -113,7 +128,7 @@ class TestProjectStructure:
             "client_sdk.c.jinja",
             "gen_verify_suite.c.jinja",
         ]
-        
+
         for template in required_templates:
             assert (templates_dir / template).exists()
 
@@ -121,7 +136,7 @@ class TestProjectStructure:
         """tests directory has all test files"""
         tests_dir = Path(__file__).parent.parent / "tests"
         assert tests_dir.exists()
-        
+
         test_files = [
             "test_schema.py",
             "test_ir.py",
@@ -133,7 +148,7 @@ class TestProjectStructure:
             "test_build.py",
             "test_examples.py",
         ]
-        
+
         for test_file in test_files:
             assert (tests_dir / test_file).exists()
 
@@ -144,6 +159,7 @@ class TestCodeQuality:
     def test_all_python_files_valid_syntax(self):
         """All Python files have valid syntax"""
         import ast
+
         src_dir = Path(__file__).parent.parent / "src" / "qnxidl"
         for py_file in src_dir.glob("*.py"):
             try:
@@ -182,14 +198,14 @@ class TestFinalVerification:
     def test_no_broken_imports(self):
         """All imports work without errors"""
         try:
-            from qnxidl.schema import ResmgrSpec
-            from qnxidl.ir import build_ir
+            from qnxidl.build_system import BuildCommand
+            from qnxidl.cli import app
             from qnxidl.codegen import CodeGenerator
             from qnxidl.file_generator import FileGenerator
-            from qnxidl.cli import app
-            from qnxidl.verify_suite import TAPParser
-            from qnxidl.build_system import BuildCommand
+            from qnxidl.ir import build_ir
             from qnxidl.qnx_helpers import PulseHelper
+            from qnxidl.schema import ResmgrSpec
+            from qnxidl.verify_suite import TAPParser
         except ImportError as e:
             pytest.fail(f"Import error: {e}")
 
@@ -197,4 +213,3 @@ class TestFinalVerification:
         """Virtual environment exists"""
         venv_dir = Path(__file__).parent.parent / ".venv"
         assert venv_dir.exists()
-

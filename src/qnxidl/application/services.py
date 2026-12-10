@@ -1,14 +1,19 @@
 """Application layer: Orchestration services for specifications and code generation."""
 
 from pathlib import Path
+
 from yaml import safe_load
-from qnxidl.domain.resource_manager.entities import ResourceManager, ResourceManagerFactory
+
+from qnxidl.domain.resource_manager.entities import (
+    ResourceManager,
+    ResourceManagerFactory,
+)
 
 
 class SpecificationService:
     """
     Service for loading and processing YAML specifications.
-    
+
     Bridges YAML files to domain entities.
     """
 
@@ -27,7 +32,7 @@ class SpecificationService:
             ValueError: If spec is invalid
         """
         spec_path = Path(spec_path)
-        
+
         if not spec_path.exists():
             raise FileNotFoundError(f"Specification file not found: {spec_path}")
 

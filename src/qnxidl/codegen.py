@@ -3,8 +3,8 @@ Code generation engine for qnxidl using Jinja2.
 Responsible for rendering C source from IR and templates.
 """
 
-from pathlib import Path
 from jinja2 import Environment, PackageLoader, select_autoescape
+
 from qnxidl.ir import ResourceManagerIR
 
 

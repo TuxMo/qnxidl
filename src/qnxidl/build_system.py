@@ -1,30 +1,32 @@
 """Build System & QEMU Automation Framework"""
-from dataclasses import dataclass, field
+
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 
 @dataclass
 class BuildConfig:
     """Build configuration"""
+
     source_dir: str
-    build_dir: str = "/tmp/build"
+    build_dir: str = "/tmp/build"  # nosec B108
     target_arch: str = "x86_64"
     optimization: str = "O2"
     debug_symbols: bool = True
     compiler: str = "gcc"
     cflags: str = ""
-    qnx_sdk_root: Optional[str] = None
+    qnx_sdk_root: str | None = None
 
 
 @dataclass
 class QEMUConfig:
     """QEMU target configuration"""
+
     host: str
     port: int = 22
     username: str = "root"
-    password: Optional[str] = None
-    private_key_path: Optional[str] = None
+    password: str | None = None
+    private_key_path: str | None = None
     remote_work_dir: str = "/root/work"
     remote_device: str = "/dev/resmgr"
     timeout: float = 30.0
@@ -69,9 +71,10 @@ class BuildCommand:
         try:
             build_path = Path(self.config.build_dir)
             build_path.mkdir(parents=True, exist_ok=True)
-            return True
-        except Exception:
+        except OSError:
             return False
+        else:
+            return True
 
     def get_environment_checks(self) -> list[str]:
         """Get environment checks before build"""
@@ -98,25 +101,41 @@ class VerifyCommand:
     def get_connectivity_check(self) -> str:
         """Get SSH connectivity check command"""
         auth = self._get_auth_params()
-        return f"ssh {auth} {self.qemu_config.username}@{self.qemu_config.host} -p {self.qemu_config.port} 'echo ok'"
+        return (
+            f"ssh {auth} {self.qemu_config.username}@{self.qemu_config.host} "
+            f"-p {self.qemu_config.port} 'echo ok'"
+        )
 
     def get_file_transfer_command(self, local_file: str, remote_path: str) -> str:
         """Get SCP file transfer command"""
         auth = self._get_auth_params()
-        remote_dest = f"{self.qemu_config.username}@{self.qemu_config.host}:{remote_path}"
+        remote_dest = (
+            f"{self.qemu_config.username}@{self.qemu_config.host}:{remote_path}"
+        )
         return f"scp {auth} -P {self.qemu_config.port} {local_file} {remote_dest}"
 
-    def get_remote_execution_command(self, remote_binary: str, timeout: float = 30.0) -> str:
+    def get_remote_execution_command(
+        self, remote_binary: str, timeout: float = 30.0
+    ) -> str:
         """Get remote binary execution command"""
         auth = self._get_auth_params()
-        ssh_cmd = f"ssh {auth} {self.qemu_config.username}@{self.qemu_config.host} -p {self.qemu_config.port}"
+        ssh_cmd = (
+            f"ssh {auth} {self.qemu_config.username}@{self.qemu_config.host} "
+            f"-p {self.qemu_config.port}"
+        )
         return f"timeout {timeout} {ssh_cmd} '{remote_binary}'"
 
     def get_device_check_command(self) -> str:
         """Check if remote device exists"""
         auth = self._get_auth_params()
-        ssh_cmd = f"ssh {auth} {self.qemu_config.username}@{self.qemu_config.host} -p {self.qemu_config.port}"
-        return f"{ssh_cmd} 'test -e {self.qemu_config.remote_device} && echo exists || echo missing'"
+        ssh_cmd = (
+            f"ssh {auth} {self.qemu_config.username}@{self.qemu_config.host} "
+            f"-p {self.qemu_config.port}"
+        )
+        return (
+            f"{ssh_cmd} 'test -e {self.qemu_config.remote_device} "
+            "&& echo exists || echo missing'"
+        )
 
     def get_verification_workflow(self, local_binary: str, timeout: float) -> list[str]:
         """Get complete verification workflow steps"""
@@ -133,22 +152,29 @@ class VerifyCommand:
         steps.append(
             self.get_result_collection_command(
                 f"{self.qemu_config.remote_work_dir}/result.json",
-                "/tmp/result.json"
+                "/tmp/qnxidl-result.json",  # nosec B108
             )
         )
 
         return steps
 
-    def get_result_collection_command(self, remote_result_file: str, local_output_file: str) -> str:
+    def get_result_collection_command(
+        self, remote_result_file: str, local_output_file: str
+    ) -> str:
         """Get command to collect test results"""
         auth = self._get_auth_params()
-        remote_src = f"{self.qemu_config.username}@{self.qemu_config.host}:{remote_result_file}"
+        remote_src = (
+            f"{self.qemu_config.username}@{self.qemu_config.host}:{remote_result_file}"
+        )
         return f"scp {auth} -P {self.qemu_config.port} {remote_src} {local_output_file}"
 
     def get_cleanup_command(self, remote_work_dir: str) -> str:
         """Get cleanup command for remote"""
         auth = self._get_auth_params()
-        ssh_cmd = f"ssh {auth} {self.qemu_config.username}@{self.qemu_config.host} -p {self.qemu_config.port}"
+        ssh_cmd = (
+            f"ssh {auth} {self.qemu_config.username}@{self.qemu_config.host} "
+            f"-p {self.qemu_config.port}"
+        )
         return f"{ssh_cmd} 'rm -rf {remote_work_dir}/*'"
 
     def _get_auth_params(self) -> str:

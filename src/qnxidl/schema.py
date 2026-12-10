@@ -3,19 +3,58 @@ Schema models for resmgr.yaml specifications using Pydantic v2.
 Defines the declarative interface for QNX resource managers.
 """
 
-from typing import Literal, Optional
-from pydantic import BaseModel, Field, field_validator, model_validator
 import re
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 # C99 reserved keywords
 C_RESERVED_KEYWORDS = {
-    "auto", "break", "case", "char", "const", "continue", "default", "do",
-    "double", "else", "enum", "extern", "float", "for", "goto", "if",
-    "inline", "int", "long", "register", "restrict", "return", "short",
-    "signed", "sizeof", "static", "struct", "switch", "typedef", "union",
-    "unsigned", "void", "volatile", "while", "_Bool", "_Complex", "_Imaginary",
-    "_Pragma", "_Noreturn", "_Thread_local", "_Alignas", "_Alignof",
-    "_Atomic", "_Generic", "_Static_assert"
+    "auto",
+    "break",
+    "case",
+    "char",
+    "const",
+    "continue",
+    "default",
+    "do",
+    "double",
+    "else",
+    "enum",
+    "extern",
+    "float",
+    "for",
+    "goto",
+    "if",
+    "inline",
+    "int",
+    "long",
+    "register",
+    "restrict",
+    "return",
+    "short",
+    "signed",
+    "sizeof",
+    "static",
+    "struct",
+    "switch",
+    "typedef",
+    "union",
+    "unsigned",
+    "void",
+    "volatile",
+    "while",
+    "_Bool",
+    "_Complex",
+    "_Imaginary",
+    "_Pragma",
+    "_Noreturn",
+    "_Thread_local",
+    "_Alignas",
+    "_Alignof",
+    "_Atomic",
+    "_Generic",
+    "_Static_assert",
 }
 
 
@@ -26,15 +65,16 @@ class RuntimeConfig(BaseModel):
         default="thread_pool",
         description='Concurrency model: "single" for dispatch_block() or "thread_pool"',
     )
-    thread_pool: Optional[dict[str, int]] = Field(
+    thread_pool: dict[str, int] | None = Field(
         default=None,
         description="Thread pool parameters: lo_water, hi_water, increment, maximum",
     )
     daemonize: bool = Field(
         default=False, description="Enable procmgr_daemon() on startup"
     )
-    slog2: Optional[dict] = Field(
-        default=None, description='slog2 config: buffer_name, verbosity ("DEBUG"|"INFO"|"WARN"|"ERROR")'
+    slog2: dict | None = Field(
+        default=None,
+        description='slog2 config: buffer_name, verbosity ("DEBUG"|"INFO"|"WARN"|"ERROR")',
     )
 
     @model_validator(mode="after")
@@ -82,8 +122,8 @@ class CustomType(BaseModel):
 class IOConfig(BaseModel):
     """I/O read/write configuration."""
 
-    read: Optional[dict] = Field(default=None)
-    write: Optional[dict] = Field(default=None)
+    read: dict | None = Field(default=None)
+    write: dict | None = Field(default=None)
 
     @model_validator(mode="after")
     def validate_io_config(self) -> "IOConfig":
@@ -110,8 +150,8 @@ class DevCtlCommand(BaseModel):
     direction: Literal["none", "in", "out", "inout"] = Field(
         description='Direction: "none" (__DION), "in" (__DIOT), "out" (__DIOF), "inout" (__DIOTF)'
     )
-    in_type: Optional[str] = Field(default=None, description="Input struct type name")
-    out_type: Optional[str] = Field(default=None, description="Output struct type name")
+    in_type: str | None = Field(default=None, description="Input struct type name")
+    out_type: str | None = Field(default=None, description="Output struct type name")
 
     @model_validator(mode="after")
     def validate_devctl(self) -> "DevCtlCommand":
@@ -120,7 +160,9 @@ class DevCtlCommand(BaseModel):
         if self.direction == "out" and not self.out_type:
             raise ValueError("'out_type' required when direction='out'")
         if self.direction == "inout" and (not self.in_type or not self.out_type):
-            raise ValueError("both 'in_type' and 'out_type' required when direction='inout'")
+            raise ValueError(
+                "both 'in_type' and 'out_type' required when direction='inout'"
+            )
         if self.direction == "none" and (self.in_type or self.out_type):
             raise ValueError("no types allowed when direction='none'")
         return self
@@ -133,19 +175,17 @@ class ResmgrSpec(BaseModel):
     name: str = Field(
         description="Resource manager name (valid C identifier, becomes binary name)"
     )
-    mount_path: str = Field(
-        description="Mount path (must start with /dev/)"
-    )
+    mount_path: str = Field(description="Mount path (must start with /dev/)")
     permissions: str = Field(
         default="0666", description="Mount permissions (octal string)"
     )
     description: str = Field(default="", description="Device description")
 
     runtime: RuntimeConfig = Field(default_factory=RuntimeConfig)
-    ocb: Optional[dict] = Field(
+    ocb: dict | None = Field(
         default=None, description="Per-open context fields { fields: [...] }"
     )
-    device_state: Optional[dict] = Field(
+    device_state: dict | None = Field(
         default=None, description="Global device state fields { fields: [...] }"
     )
     io: IOConfig = Field(default_factory=IOConfig)
@@ -191,9 +231,12 @@ class ResmgrSpec(BaseModel):
     @model_validator(mode="after")
     def validate_blocking_queue_concurrency(self) -> "ResmgrSpec":
         """Warn if blocking_queue used with single-threaded mode."""
-        if self.io.read and self.io.read.get("mode") == "blocking_queue":
-            if self.runtime.concurrency == "single":
-                raise ValueError(
-                    "blocking_queue read mode requires concurrency='thread_pool' to avoid deadlock"
-                )
+        if (
+            self.io.read
+            and self.io.read.get("mode") == "blocking_queue"
+            and self.runtime.concurrency == "single"
+        ):
+            raise ValueError(
+                "blocking_queue read mode requires concurrency='thread_pool' to avoid deadlock"
+            )
         return self
