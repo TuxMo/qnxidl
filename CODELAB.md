@@ -6,7 +6,23 @@ implementation, and compilation inside the licensed QNX SDP container.
 It does not claim a target runtime test. Real QNX compilation requires a
 licensed SDP environment as described in [SETUP.md](SETUP.md).
 
-## 1. Inspect an example
+## 1. Install qnxidl
+
+The published CLI supports Python 3.11 and newer:
+
+```bash
+python -m pip install qnxidl
+qnxidl --help
+```
+
+Clone this repository for the example specifications:
+
+```bash
+git clone https://github.com/TuxMo/qnxidl.git
+cd qnxidl
+```
+
+## 2. Inspect an example
 
 ```bash
 cat examples/kvstore/resmgr.yaml
@@ -20,19 +36,19 @@ The specification describes:
 - custom protocol types;
 - devctl commands and their directions.
 
-## 2. Validate
+## 3. Validate
 
 ```bash
-uv run qnxidl validate examples/kvstore/resmgr.yaml
+qnxidl validate examples/kvstore/resmgr.yaml
 ```
 
 Validation catches invalid C identifiers, missing direction types, unknown
 type references, and incompatible concurrency settings.
 
-## 3. Generate
+## 4. Generate
 
 ```bash
-uv run qnxidl generate \
+qnxidl generate \
   examples/kvstore/resmgr.yaml \
   -o build/kvstore
 ```
@@ -45,7 +61,7 @@ Inspect:
 - `kvstore_client.c` for client wrappers;
 - `handlers.c` for the developer-owned command implementations.
 
-## 4. Implement one command
+## 5. Implement one command
 
 Open `build/kvstore/handlers.c` and implement the generated handler stubs.
 For QNX, preserve the expected message reply semantics and copy output before
@@ -53,7 +69,7 @@ calling `_RESMGR_PTR`.
 
 Regenerate the same output directory and confirm your `handlers.c` edits remain.
 
-## 5. Compile against QNX SDP 8
+## 6. Compile against QNX SDP 8
 
 Build a private x86 Linux QNX image by following [SETUP.md](SETUP.md), then:
 
@@ -68,9 +84,12 @@ Only report this as QNX-verified after:
 3. binaries are deployed to a QNX 8 target or VM;
 4. device open, devctl, read/write, and cancellation behavior are exercised.
 
-## 6. Run regression tests
+## 7. Run regression tests
+
+For contributors working from the repository:
 
 ```bash
+uv sync
 uv run pytest
 ```
 

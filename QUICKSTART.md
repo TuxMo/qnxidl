@@ -1,11 +1,26 @@
 # Quick start
 
+## Install
+
+Install `qnxidl` from PyPI with Python 3.11 or newer:
+
+```bash
+python -m pip install qnxidl
+qnxidl --help
+```
+
+Clone the repository to obtain the included examples:
+
+```bash
+git clone https://github.com/TuxMo/qnxidl.git
+cd qnxidl
+```
+
 ## Generate a server
 
 ```bash
-uv sync
-uv run qnxidl validate examples/kvstore/resmgr.yaml
-uv run qnxidl generate examples/kvstore/resmgr.yaml -o build/kvstore
+qnxidl validate examples/kvstore/resmgr.yaml
+qnxidl generate examples/kvstore/resmgr.yaml -o build/kvstore
 ```
 
 The output contains the protocol/resmgr headers, server sources, `handlers.h`,
@@ -28,12 +43,13 @@ deployed QNX SDP installation.
 With the real QNX environment sourced:
 
 ```bash
-uv run qnxidl build build/kvstore -v
+qnxidl build build/kvstore -v
 ```
 
 ## Tests
 
 ```bash
+uv sync
 uv run pytest
 ```
 

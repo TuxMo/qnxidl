@@ -1,6 +1,7 @@
 # qnxidl
 
 [![CI](https://github.com/TuxMo/qnxidl/actions/workflows/ci.yml/badge.svg)](https://github.com/TuxMo/qnxidl/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/qnxidl.svg)](https://pypi.org/project/qnxidl/)
 
 `qnxidl` generates QNX resource-manager C scaffolding from a declarative YAML
 specification. It validates the specification, generates protocol and OCB
@@ -25,7 +26,7 @@ host compiler result into a QNX compatibility claim.
 ## Prerequisites
 
 - Python 3.11+
-- `uv`
+- A virtual environment or an isolated Python tool runner
 - A licensed QNX SDP 8.0 installation to compile with `qcc`
 
 QNX SDP 8.0 does not support an ARM macOS development host. Use a supported
@@ -34,28 +35,40 @@ SDP installation. See [SETUP.md](SETUP.md).
 
 ## Install
 
+Install the published package:
+
 ```bash
-git clone https://github.com/TuxMo/qnxidl.git
-cd qnxidl
-uv sync
+python -m pip install qnxidl
+qnxidl --help
 ```
 
-### Install from PyPI
-
-After the first published release:
+Or run it in an isolated `uv` environment:
 
 ```bash
-pip install qnxidl
-qnxidl --help
+uvx qnxidl --help
 ```
 
 The package requires Python 3.11 or newer. Real QNX compilation requires a
 licensed QNX SDP installation; the Python package itself does not download or
 redistribute licensed QNX SDK files.
 
+### Development install
+
+For contributors working on `qnxidl` itself:
+
+```bash
+git clone https://github.com/TuxMo/qnxidl.git
+cd qnxidl
+uv sync
+```
+
+Use `uv run qnxidl ...` for development commands from the cloned repository.
+
 ### Publishing
 
-PyPI publication uses GitHub Actions Trusted Publishing. Configure:
+Package releases are published to
+[PyPI](https://pypi.org/project/qnxidl/) with GitHub Actions Trusted
+Publishing. Configure:
 
 1. A PyPI project named `qnxidl`.
 2. A GitHub Environment named `pypi`.
@@ -78,13 +91,13 @@ token.
 ## Validate
 
 ```bash
-uv run qnxidl validate examples/kvstore/resmgr.yaml
+qnxidl validate examples/kvstore/resmgr.yaml
 ```
 
 ## Generate
 
 ```bash
-uv run qnxidl generate examples/kvstore/resmgr.yaml -o build/kvstore
+qnxidl generate examples/kvstore/resmgr.yaml -o build/kvstore
 ```
 
 Generation creates:
@@ -133,7 +146,7 @@ On a machine with a sourced QNX SDP environment:
 
 ```bash
 source /path/to/qnx800/qnxsdp-env.sh
-uv run qnxidl build build/kvstore -v
+qnxidl build build/kvstore -v
 ```
 
 You can also run `make -C build/kvstore` directly. QNX container setup is

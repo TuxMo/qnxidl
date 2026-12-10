@@ -138,9 +138,17 @@ docker run --rm -it \
 The entrypoint sources `/opt/qnx800/qnxsdp-env.sh` automatically when the SDP is
 present. The SDK mount is read-only during normal development.
 
-Generate on the host:
+For end users, install the published package and generate on the host:
 
 ```bash
+python -m pip install qnxidl
+qnxidl generate examples/kvstore/resmgr.yaml -o build/kvstore
+```
+
+Contributors working from a cloned repository can use the local source:
+
+```bash
+uv sync
 uv run qnxidl generate examples/kvstore/resmgr.yaml -o build/kvstore
 ```
 
