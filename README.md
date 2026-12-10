@@ -40,6 +40,41 @@ cd qnxidl
 uv sync
 ```
 
+### Install from PyPI
+
+After the first published release:
+
+```bash
+pip install qnxidl
+qnxidl --help
+```
+
+The package requires Python 3.11 or newer. Real QNX compilation requires a
+licensed QNX SDP installation; the Python package itself does not download or
+redistribute licensed QNX SDK files.
+
+### Publishing
+
+PyPI publication uses GitHub Actions Trusted Publishing. Configure:
+
+1. A PyPI project named `qnxidl`.
+2. A GitHub Environment named `pypi`.
+3. A Trusted Publisher configured for:
+   - Repository: `TuxMo/qnxidl`
+   - Workflow: `publish.yml`
+   - Environment: `pypi`
+
+Create a release/tag to publish:
+
+```bash
+git tag -s v0.1.0 -m "qnxidl 0.1.0"
+git push origin v0.1.0
+```
+
+For a TestPyPI release, run the workflow manually; it publishes distributions
+to the `testpypi` environment. GitHub Actions never stores a PyPI password or
+token.
+
 ## Validate
 
 ```bash
